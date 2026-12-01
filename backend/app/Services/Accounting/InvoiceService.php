@@ -7,9 +7,11 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\Partner;
+use App\Models\PaymentTerm;
 use App\Models\User;
 use App\Services\Audit\AuditLogger;
 use App\Support\Money;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class InvoiceService
@@ -33,12 +35,14 @@ class InvoiceService
             $this->assertLineAccounts($data['lines']);
 
             $totals = InvoiceCalculator::compute($data['lines']);
+            $dueDate = $this->resolveDueDate($data);
 
             $attributes = [
                 'partner_id' => $data['partner_id'],
+                'payment_term_id' => $data['payment_term_id'] ?? null,
                 'supplier_reference' => $data['supplier_reference'] ?? null,
                 'invoice_date' => $data['invoice_date'],
-                'due_date' => $data['due_date'],
+                'due_date' => $dueDate,
                 'notes' => $data['notes'] ?? null,
                 'subtotal' => Money::fromCents($totals['subtotal_cents']),
                 'tax_total' => Money::fromCents($totals['tax_cents']),
@@ -61,6 +65,7 @@ class InvoiceService
             foreach ($data['lines'] as $index => $line) {
                 $invoice->lines()->create([
                     'account_id' => $line['account_id'],
+                    'product_id' => $line['product_id'] ?? null,
                     'description' => $line['description'],
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
@@ -72,6 +77,29 @@ class InvoiceService
 
             return $invoice->load('lines.account', 'partner');
         });
+    }
+
+    /**
+     * Échéance : calculée depuis la condition de paiement (jours, éventuellement fin de mois) si elle est choisie,
+     * sinon date saisie. Le serveur reste la référence.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function resolveDueDate(array $data): string
+    {
+        $date = Carbon::parse($data['invoice_date']);
+
+        if (! empty($data['payment_term_id'])) {
+            $term = PaymentTerm::query()->findOrFail($data['payment_term_id']);
+            $date = $date->copy()->addDays($term->days);
+            if ($term->end_of_month) {
+                $date = $date->endOfMonth();
+            }
+
+            return $date->toDateString();
+        }
+
+        return Carbon::parse($data['due_date'])->toDateString();
     }
 
     public function deleteDraft(Invoice $invoice): void

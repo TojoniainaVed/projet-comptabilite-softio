@@ -70,8 +70,15 @@ export function PaymentsPage() {
       cell: (payment) =>
         payment.treasury_account ? (
           <div>
-            <p className="font-medium text-ink">{payment.treasury_account.name}</p>
-            <p className="text-xs text-ink-muted">{payment.treasury_account.code}</p>
+            <p className="font-medium text-ink">
+              {payment.bank_account ? payment.bank_account.bank_name : payment.treasury_account.name}
+            </p>
+            <p className="text-xs text-ink-muted">
+              {payment.treasury_account.code}
+              {payment.bank_account ? ` · ${payment.bank_account.account_number_masked}` : ''}
+              {payment.card_last4 ? ` · carte •••• ${payment.card_last4}` : ''}
+              {payment.payer_account_last4 ? ` · compte payeur •••• ${payment.payer_account_last4}` : ''}
+            </p>
           </div>
         ) : (
           '—'

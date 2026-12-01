@@ -24,8 +24,9 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useListParams } from '@/hooks/useListParams'
 import { accountCategoryLabels, accountTypeLabels } from '@/lib/labels'
 import { errorMessage } from '@/lib/form-errors'
+import { useToast } from '@/components/feedback/Toast'
 
-import { accountsApi } from '@/features/accounts/api'
+import { accountsApi, useLoadPcg } from '@/features/accounts/api'
 import { AccountFormModal } from '@/features/accounts/AccountFormModal'
 
 import type { Account } from '@/types/api'
@@ -213,6 +214,8 @@ function AccountRows({ nodes, level, collapsed, onToggle, onEdit, canEdit }: Acc
 
 export function AccountsPage() {
   const { can } = useAuth()
+  const toast = useToast()
+  const loadPcg = useLoadPcg()
   const list = useListParams()
 
   // Liste complète limitée à 500 comptes par le backend.
@@ -545,6 +548,27 @@ export function AccountsPage() {
               >
                 Actualiser
               </Button>
+
+              {canCreate && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<BookOpen className="size-4" />}
+                  loading={loadPcg.isPending}
+                  onClick={async () => {
+                    try {
+                      const result = await loadPcg.mutateAsync()
+                      toast.success(
+                        `PCG 2005 chargé : ${result.data.created} compte(s) ajouté(s), ${result.data.existing} déjà présent(s).`,
+                      )
+                    } catch (error) {
+                      toast.error(errorMessage(error))
+                    }
+                  }}
+                >
+                  Charger le PCG 2005
+                </Button>
+              )}
 
               {canCreate && (
                 <Button

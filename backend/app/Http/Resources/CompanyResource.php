@@ -21,6 +21,7 @@ class CompanyResource extends JsonResource
             'currency' => $this->currency,
             'locale' => $this->locale,
             'status' => $this->status,
+            'invoice_template' => \App\Support\InvoiceTemplate::resolve($this->invoice_template),
             'users_count' => $this->whenCounted('users'),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

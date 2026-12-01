@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function (): void {
           ]);
 
             Route::put('company', [Accounting\CompanyController::class, 'update']);
+            Route::put('company/invoice-template', [Accounting\CompanyController::class, 'updateInvoiceTemplate']);
             Route::get('accounting-defaults', [Accounting\AccountingDefaultController::class, 'show']);
             Route::put('accounting-defaults', [Accounting\AccountingDefaultController::class, 'update']);
             Route::apiResource('taxes', Accounting\TaxController::class)->only(['index', 'store', 'update']);
@@ -79,7 +80,9 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('dashboard', Accounting\DashboardController::class);
 
+            Route::post('accounts/load-pcg', [Accounting\AccountController::class, 'loadPcg']);
             Route::apiResource('accounts', Accounting\AccountController::class)->except('destroy');
+            Route::apiResource('products', Accounting\ProductController::class)->only(['index', 'store', 'update']);
             Route::apiResource('journals', Accounting\JournalController::class)->only(['index', 'store', 'update']);
             Route::apiResource('fiscal-years', Accounting\FiscalYearController::class)->only(['index', 'store', 'update']);
 
@@ -113,12 +116,21 @@ Route::get('credit-notes/{creditNote}', [Accounting\CreditNoteController::class,
 Route::post('credit-notes/{creditNote}/post', [Accounting\CreditNoteController::class, 'post'])
     ->whereNumber('creditNote');
 
+            Route::apiResource('fixed-assets', Accounting\FixedAssetController::class)->only(['index', 'store', 'update'])
+                ->parameters(['fixed-assets' => 'fixedAsset']);
+            Route::post('fixed-assets/{fixedAsset}/depreciations/{year}', [Accounting\FixedAssetController::class, 'postDepreciation'])
+                ->whereNumber('year');
+            Route::apiResource('loans', Accounting\LoanController::class)->only(['index', 'store', 'update']);
+            Route::post('loans/{loan}/steps/{no}', [Accounting\LoanController::class, 'postStep'])->whereNumber('no');
+            Route::apiResource('bank-accounts', Accounting\BankAccountController::class)->only(['index', 'store', 'update'])
+                ->parameters(['bank-accounts' => 'bankAccount']);
             Route::apiResource('payments', Accounting\PaymentController::class)->only(['index', 'show']);
 
             Route::post('expenses/{expense}/post', [Accounting\ExpenseController::class, 'post']);
             Route::apiResource('expenses', Accounting\ExpenseController::class);
 
             Route::prefix('reports')->group(function (): void {
+                Route::get('statements/{slug}', [Accounting\StatementReportController::class, 'show']);
                 Route::get('trial-balance', [Accounting\ReportController::class, 'trialBalance']);
                 Route::get('income-statement', [Accounting\ReportController::class, 'incomeStatement']);
                 Route::get('balance-sheet', [Accounting\ReportController::class, 'balanceSheet']);

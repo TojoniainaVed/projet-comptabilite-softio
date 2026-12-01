@@ -25,6 +25,7 @@ import { formatDate } from '@/lib/utils'
 import { fiscalYearsApi, journalsApi } from '@/features/settings/api'
 import { CompanyPanel } from '@/features/settings/CompanyPanel'
 import { DefaultAccountsPanel } from '@/features/settings/DefaultAccountsPanel'
+import { InvoiceTemplatePanel } from '@/features/settings/InvoiceTemplatePanel'
 import { PaymentTermsPanel } from '@/features/settings/PaymentTermsPanel'
 import { TaxesPanel } from '@/features/settings/TaxesPanel'
 import type { FiscalYear, Journal } from '@/types/api'
@@ -59,6 +60,7 @@ export function AccountingSettingsPage() {
           { id: 'taxes', label: 'Taxes', content: <TaxesPanel /> },
           { id: 'defaults', label: 'Comptes par défaut', content: <DefaultAccountsPanel /> },
           { id: 'terms', label: 'Conditions de paiement', content: <PaymentTermsPanel /> },
+          { id: 'invoice', label: 'Facture', content: <InvoiceTemplatePanel /> },
           { id: 'journals', label: 'Journaux', content: <JournalsPanel /> },
           { id: 'fiscal', label: 'Exercices', content: <FiscalYearsPanel /> },
         ]}

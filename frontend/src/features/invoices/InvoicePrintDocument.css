@@ -3,8 +3,8 @@
   display: none;
   color: #222;
   background: white;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 11px;
+  font-family: var(--font, Arial, Helvetica, sans-serif);
+  font-size: var(--fs, 11px);
 }
 
 .print-header {
@@ -12,7 +12,7 @@
   justify-content: space-between;
   gap: 30px;
   padding-bottom: 22px;
-  border-bottom: 2px solid #16834A;
+  border-bottom: 2px solid var(--accent, #16834A);
 }
 
 .print-company {
@@ -45,7 +45,7 @@
 }
 
 .print-invoice-title h1 {
-  color: #16834A;
+  color: var(--accent, #16834A);
   font-size: 21px;
   margin: 5px 0 12px;
 }
@@ -58,7 +58,7 @@
   margin: 25px 0;
   padding: 14px;
   background: #f5f5f5;
-  border-left: 3px solid #16834A;
+  border-left: 3px solid var(--accent, #16834A);
 }
 
 .print-partner h3,
@@ -133,7 +133,7 @@
 }
 
 .print-balance {
-  color: #16834A;
+  color: var(--accent, #16834A);
   font-weight: 700;
 }
 
@@ -225,4 +225,65 @@
   .print-barcode svg {
     max-width: 220px;
   }
+}
+
+/* ---- Personnalisation du modèle (variables --accent, --font, --fs et attributs data-*) ---- */
+
+/* Le cadre (bordure + marges) reste dans la largeur de la page. */
+.invoice-print-document { box-sizing: border-box; }
+
+/* Aperçu à l'écran, dans les paramètres. */
+.invoice-print-document.is-preview {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 794px;
+  margin: 0 auto;
+  padding: 28px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.18);
+}
+
+/* Bordure de page */
+.invoice-print-document[data-border='thin'] { border: 1px solid; padding: 6mm; }
+.invoice-print-document[data-border='thick'] { border: 3px solid; padding: 6mm; }
+.invoice-print-document[data-border='double'] { border: 4px double; padding: 6mm; }
+.invoice-print-document[data-border-color='accent'] { border-color: var(--accent, #16834A); }
+.invoice-print-document[data-border-color='gray'] { border-color: #aaaaaa; }
+.invoice-print-document[data-border-color='black'] { border-color: #222222; }
+.invoice-print-document[data-corner='rounded'][data-border]:not([data-border='none']) { border-radius: 12px; }
+.invoice-print-document[data-corner='rounded'] .print-partner { border-radius: 8px; }
+.invoice-print-document[data-corner='rounded'] .print-header { border-radius: 8px; }
+.invoice-print-document[data-corner='rounded'] .print-lines { border-radius: 8px; overflow: hidden; }
+
+/* En-tête */
+.invoice-print-document[data-header='band'] .print-header {
+  padding: 16px 18px;
+  background: var(--accent, #16834A);
+  border-bottom: none;
+}
+.invoice-print-document[data-header='band'] .print-header,
+.invoice-print-document[data-header='band'] .print-header * {
+  color: #ffffff !important;
+}
+.invoice-print-document[data-header='plain'] .print-header { border-bottom: none; }
+.invoice-print-document[data-header='plain'] .print-invoice-title h1 { color: #222222; }
+
+/* Position du logo */
+.invoice-print-document[data-logo='center'] .print-logo { margin-left: auto; margin-right: auto; object-position: center; }
+.invoice-print-document[data-logo='right'] .print-logo { margin-left: auto; object-position: right center; }
+
+/* Tableau des lignes */
+.invoice-print-document[data-table='grid'] .print-lines th,
+.invoice-print-document[data-table='grid'] .print-lines td { border: 1px solid #c8c8c8; }
+.invoice-print-document[data-table='striped'] .print-lines td { border-bottom: none; }
+.invoice-print-document[data-table='striped'] .print-lines tbody tr:nth-child(even) { background: #f6f6f6; }
+.invoice-print-document[data-table='minimal'] .print-lines th {
+  background: transparent;
+  border-bottom: 2px solid var(--accent, #16834A);
+}
+.invoice-print-document[data-table='minimal'] .print-lines td { border-bottom: none; }
+
+/* L'aperçu n'est jamais imprimé : seule la facture réelle l'est. */
+@media print {
+  .invoice-print-document.is-preview { display: none !important; }
 }

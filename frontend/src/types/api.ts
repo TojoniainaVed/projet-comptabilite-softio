@@ -75,6 +75,26 @@ export interface AuthUser extends User {
   from_softio?: boolean
 }
 
+export interface InvoiceTemplate {
+  accent_color: string
+  font: 'arial' | 'georgia' | 'times' | 'verdana' | 'trebuchet' | 'courier'
+  font_size: 'small' | 'normal' | 'large'
+  header_style: 'line' | 'band' | 'plain'
+  logo_position: 'left' | 'center' | 'right'
+  page_border: 'none' | 'thin' | 'thick' | 'double'
+  border_color: 'accent' | 'gray' | 'black'
+  corner: 'square' | 'rounded'
+  table_style: 'lines' | 'grid' | 'striped' | 'minimal'
+  show_logo: boolean
+  show_barcode: boolean
+  show_notes: boolean
+  show_payment_term: boolean
+  show_payment_status: boolean
+  title_customer: string
+  title_supplier: string
+  footer_text: string
+}
+
 export interface Company {
   id: number
   name: string
@@ -86,6 +106,7 @@ export interface Company {
   currency: string
   locale: string
   status: 'active' | 'suspended'
+  invoice_template?: InvoiceTemplate
   users_count?: number
   created_at: string
 }
@@ -194,9 +215,23 @@ export interface JournalEntry {
 export type InvoiceType = 'customer' | 'supplier'
 export type InvoiceStatus = 'draft' | 'posted' | 'paid' | 'cancelled'
 
+export interface Product {
+  id: number
+  name: string
+  kind: 'goods' | 'service'
+  unit_price: string
+  tax_rate: string
+  income_account_id: number | null
+  expense_account_id: number | null
+  income_account?: { id: number; code: string; name: string } | null
+  expense_account?: { id: number; code: string; name: string } | null
+  is_active: boolean
+}
+
 export interface InvoiceLine {
   id: number
   account_id: number
+  product_id: number | null
   account: { id: number; code: string; name: string } | null
   description: string
   quantity: string
@@ -220,6 +255,7 @@ export interface Invoice {
   address?: string | null
 }
   partner_id: number
+  payment_term_id: number | null
   invoice_date: string
   due_date: string
   status: InvoiceStatus
@@ -237,8 +273,65 @@ export interface Invoice {
 
 export type PaymentMethod = 'bank_transfer' | 'cash' | 'check' | 'card'
 
+interface AccountRef {
+  id: number
+  code: string
+  name: string
+}
+
+export interface FixedAsset {
+  id: number
+  name: string
+  in_service_date: string
+  cost: string
+  residual_value: string
+  duration_years: number
+  asset_account: AccountRef | null
+  depreciation_account: AccountRef | null
+  expense_account: AccountRef | null
+  asset_account_id: number
+  depreciation_account_id: number
+  expense_account_id: number
+  is_active: boolean
+  locked: boolean
+  plan: { year: number; months: number; amount: string; cumulative: string; net: string; posted: boolean }[]
+}
+
+export interface Loan {
+  id: number
+  lender_name: string
+  principal: string
+  annual_rate: string
+  term_months: number
+  start_date: string
+  repayment_type: 'annuity' | 'constant_principal'
+  bank_account: { id: number; bank_name: string; account_number_masked: string } | null
+  bank_account_id: number
+  loan_account: AccountRef | null
+  interest_account: AccountRef | null
+  loan_account_id: number
+  interest_account_id: number
+  is_active: boolean
+  locked: boolean
+  disbursement_posted: boolean
+  plan: { no: number; date: string; payment: string; principal: string; interest: string; balance: string; posted: boolean }[]
+}
+
+export interface BankAccount {
+  id: number
+  bank_name: string
+  holder_name: string | null
+  account_number_masked: string
+  account?: { id: number; code: string; name: string }
+  balance: string | null
+  is_active: boolean
+}
+
 export interface Payment {
   id: number
+  bank_account?: { id: number; bank_name: string; account_number_masked: string } | null
+  card_last4?: string | null
+  payer_account_last4?: string | null
   invoice?: { id: number; number: string | null; type: InvoiceType }
   invoice_id: number
   treasury_account?: { id: number; code: string; name: string }

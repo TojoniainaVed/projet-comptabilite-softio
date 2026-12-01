@@ -17,7 +17,7 @@ class PaymentController extends Controller
         $this->authorize('payments.view');
 
         $query = Payment::query()
-            ->with(['invoice:id,number,type', 'treasuryAccount:id,code,name'])
+            ->with(['invoice:id,number,type', 'treasuryAccount:id,code,name', 'bankAccount'])
             ->when($request->filled('invoice_id'), fn ($q) => $q->where('invoice_id', $request->integer('invoice_id')))
             // Sens : « in » = encaissements (factures clients), « out » = décaissements (factures fournisseurs).
             ->when(in_array($request->query('direction'), ['in', 'out'], true), fn ($q) => $q->whereHas(

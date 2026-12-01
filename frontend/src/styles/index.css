@@ -1,27 +1,23 @@
-@import 'tailwindcss';
+﻿@import 'tailwindcss';
 
 @theme {
   --font-sans: 'Trebuchet MS', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Couleur principale Softio (vert-bleu) */
-  --color-brand-50: #e6f5f3;
-  --color-brand-100: #cdebe7;
-  --color-brand-200: #9fd8d1;
-  --color-brand-500: #078d84;
-  --color-brand-600: #087d79;
-  --color-brand-700: #066f6a;
-  --color-brand-800: #075d5a;
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
 
-  /* Couleurs fonctionnelles : ne changent pas (gardez vos lignes success / warning / danger / info) */
-
-  /* Surfaces */
-  --color-canvas: #f4f7f7;
-  --color-surface: #ffffff;
-  --color-line: #e5ebec;
-  --color-ink: #23343a;
-  --color-ink-muted: #5f7179;
-  --color-admin: #075e60;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-admin: var(--admin);
 
   --radius-control: 0.5625rem;
   --radius-card: 0.875rem;
@@ -29,8 +25,8 @@
   --shadow-card: 0 4px 14px rgb(38 67 72 / 0.04);
   --shadow-overlay: 0 24px 60px rgb(20 30 40 / 0.28);
 
-  /* Apparition douce des pages */
   --animate-fade-in: fade-in 220ms ease-out;
+
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -42,20 +38,120 @@
     }
   }
 }
+
+/* Palette par défaut : vert Softio */
+:root {
+  --brand-50: #e6f5f3;
+  --brand-100: #cdebe7;
+  --brand-200: #9fd8d1;
+  --brand-500: #078d84;
+  --brand-600: #087d79;
+  --brand-700: #066f6a;
+  --brand-800: #075d5a;
+
+  --canvas: #f4f7f7;
+  --surface: #ffffff;
+  --line: #e5ebec;
+  --ink: #23343a;
+  --ink-muted: #5f7179;
+  --admin: #075e60;
+
+  --success: #15803d;
+  --warning: #b7791f;
+  --danger: #dc2626;
+  --info: #2563eb;
+}
+
+/* Palettes */
+:root[data-accent='blue'] {
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-200: #bfdbfe;
+  --brand-500: #3478d4;
+  --brand-600: #2867bd;
+  --brand-700: #1d4f96;
+  --brand-800: #1e4075;
+  --admin: #244e83;
+}
+
+:root[data-accent='violet'] {
+  --brand-50: #f5f3ff;
+  --brand-100: #ede9fe;
+  --brand-200: #ddd6fe;
+  --brand-500: #8056c7;
+  --brand-600: #7044b7;
+  --brand-700: #5b3698;
+  --brand-800: #482c79;
+  --admin: #49336f;
+}
+
+:root[data-accent='orange'] {
+  --brand-50: #fff7ed;
+  --brand-100: #ffedd5;
+  --brand-200: #fed7aa;
+  --brand-500: #d97732;
+  --brand-600: #c46325;
+  --brand-700: #a64e1d;
+  --brand-800: #853f1c;
+  --admin: #85451f;
+}
+
+:root[data-accent='emerald'] {
+  --brand-50: #ecfdf5;
+  --brand-100: #d1fae5;
+  --brand-200: #a7f3d0;
+  --brand-500: #059669;
+  --brand-600: #047857;
+  --brand-700: #065f46;
+  --brand-800: #064e3b;
+  --admin: #065f46;
+}
+
+/* Mode sombre */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #111a20;
+  --surface: #1b2830;
+  --line: #34454e;
+  --ink: #e5edf0;
+  --ink-muted: #a6b6bd;
+  --admin: #173b3d;
+
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #60a5fa;
+
+  --shadow-card: 0 4px 14px rgb(0 0 0 / 0.16);
+  --shadow-overlay: 0 24px 60px rgb(0 0 0 / 0.48);
+}
+
+/* Base globale */
 @layer base {
   html {
     color-scheme: light;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
+    background-color: var(--canvas);
+    color: var(--ink);
   }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
   body {
     min-width: 320px;
+    background-color: var(--canvas);
+    color: var(--ink);
   }
-  /* Focus clavier toujours visible. */
+
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-600;
+    @apply outline-2 outline-offset-2;
+    outline-color: var(--brand-600);
   }
-  /* Montants alignés : chiffres de largeur fixe. */
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }

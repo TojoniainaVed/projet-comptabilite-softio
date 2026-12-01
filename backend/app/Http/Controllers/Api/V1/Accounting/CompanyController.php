@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Accounting;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CompanyResource;
+use App\Support\InvoiceTemplate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -16,6 +17,35 @@ class CompanyController extends Controller
         abort_unless($company, 404, 'Entreprise introuvable.');
 
         Gate::authorize('view', $company);
+
+        return CompanyResource::make($company);
+    }
+
+    /** Modèle d'impression des factures : options validées une à une, valeurs inconnues ignorées. */
+    public function updateInvoiceTemplate(Request $request)
+    {
+        $company = $request->user()->company;
+
+        abort_unless($company, 404, 'Entreprise introuvable.');
+
+        Gate::authorize('update', $company);
+
+        $request->validate([
+            'accent_color' => ['sometimes', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'title_customer' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'title_supplier' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'footer_text' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+
+        // Un envoi vide (null) revient au modèle par défaut.
+        $template = $request->boolean('reset') ? [] : InvoiceTemplate::sanitize($request->all());
+        $company->invoice_template = $template === [] ? null : $template;
+        $changed = $company->isDirty('invoice_template');
+        $company->save();
+
+        if ($changed) {
+            app(\App\Services\Audit\AuditLogger::class)->log('company.invoice_template_updated', $company, []);
+        }
 
         return CompanyResource::make($company);
     }

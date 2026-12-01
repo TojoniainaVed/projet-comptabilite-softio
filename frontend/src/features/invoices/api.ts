@@ -6,12 +6,14 @@ import { createResource } from '@/lib/resource'
 export interface InvoiceInput {
   type?: InvoiceType
   partner_id: number
+  payment_term_id: number | null
   supplier_reference: string | null
   invoice_date: string
   due_date: string
   notes: string | null
   lines: {
     account_id: number
+    product_id: number | null
     description: string
     quantity: string
     unit_price: string

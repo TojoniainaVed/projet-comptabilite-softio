@@ -25,6 +25,7 @@ class InvoiceResource extends JsonResource
     'address' => $this->partner->address,
 ]),
             'partner_id' => $this->partner_id,
+            'payment_term_id' => $this->payment_term_id,
             'invoice_date' => $this->invoice_date->toDateString(),
             'due_date' => $this->due_date->toDateString(),
             'status' => $this->status,
@@ -40,6 +41,7 @@ class InvoiceResource extends JsonResource
             'lines' => $this->whenLoaded('lines', fn () => $this->lines->map(fn ($line) => [
                 'id' => $line->id,
                 'account_id' => $line->account_id,
+                'product_id' => $line->product_id,
                 'account' => $line->relationLoaded('account') && $line->account
                     ? ['id' => $line->account->id, 'code' => $line->account->code, 'name' => $line->account->name]
                     : null,

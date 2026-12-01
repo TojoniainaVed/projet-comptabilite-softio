@@ -23,6 +23,13 @@ class PaymentResource extends JsonResource
                 'code' => $this->treasuryAccount->code,
                 'name' => $this->treasuryAccount->name,
             ]),
+            'bank_account' => $this->whenLoaded('bankAccount', fn () => $this->bankAccount ? [
+                'id' => $this->bankAccount->id,
+                'bank_name' => $this->bankAccount->bank_name,
+                'account_number_masked' => $this->bankAccount->masked(),
+            ] : null),
+            'card_last4' => $this->card_last4,
+            'payer_account_last4' => $this->payer_account_last4,
             'amount' => $this->amount,
             'paid_on' => $this->paid_on->toDateString(),
             'method' => $this->method,

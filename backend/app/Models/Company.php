@@ -19,6 +19,8 @@ class Company extends Model
         'currency', 'locale', 'status',
     ];
 
+    protected $casts = ['invoice_template' => 'array'];
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);

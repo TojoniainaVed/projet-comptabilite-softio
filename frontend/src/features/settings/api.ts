@@ -5,6 +5,7 @@ import type {
   AccountingDefaults,
   Company,
   FiscalYear,
+  InvoiceTemplate,
   Journal,
   PaymentTerm,
   Tax,
@@ -76,6 +77,18 @@ export function useUpdateCompany() {
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['company-settings'] })
       // Les factures imprimées reprennent ces informations.
+      void client.invalidateQueries({ queryKey: ['invoice-company'] })
+    },
+  })
+}
+
+export function useUpdateInvoiceTemplate() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: Partial<InvoiceTemplate> & { reset?: boolean }) =>
+      api.put<{ data: Company }>('/company/invoice-template', input),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['company-settings'] })
       void client.invalidateQueries({ queryKey: ['invoice-company'] })
     },
   })

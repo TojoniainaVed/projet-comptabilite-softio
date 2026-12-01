@@ -25,7 +25,7 @@ class Invoice extends Model
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [
-        'company_id', 'type', 'partner_id', 'journal_entry_id', 'number', 'supplier_reference',
+        'company_id', 'type', 'partner_id', 'payment_term_id', 'journal_entry_id', 'number', 'supplier_reference',
         'invoice_date', 'due_date', 'status', 'currency', 'subtotal', 'tax_total', 'total',
         'amount_paid', 'notes', 'posted_at', 'created_by',
     ];

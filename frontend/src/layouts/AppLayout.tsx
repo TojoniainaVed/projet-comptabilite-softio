@@ -6,6 +6,7 @@ import {
   FileText,
   FileUser,
   Landmark,
+  Package,
   LayoutDashboard,
   ListTree,
   Receipt,
@@ -68,9 +69,17 @@ const nav: NavItem[] = [
   children: [
     { to: '/sales/invoices', label: 'Factures clients', icon: FileUser, permission: 'invoices.view' },
     { to: '/purchases/invoices', label: 'Factures fournisseurs', icon: FileText, permission: 'invoices.view' },
+    { to: '/products', label: 'Produits et services', icon: Package, permission: 'invoices.view' },
     { to: '/credit-notes', label: 'Avoir', icon: Receipt, permission: 'credit_notes.view' },
   ],
 },
+
+  {
+    to: '/fixed-assets',
+    label: 'Immobilisations',
+    icon: Package,
+    permission: 'entries.view',
+  },
 
   // Paiements et trésorerie regroupés
   // Le parent n'a volontairement aucune permission propre.
@@ -83,6 +92,18 @@ const nav: NavItem[] = [
         to: '/payments',
         label: 'Paiements',
         icon: Wallet,
+        permission: 'payments.view',
+      },
+      {
+        to: '/loans',
+        label: 'Emprunts',
+        icon: Landmark,
+        permission: 'entries.view',
+      },
+      {
+        to: '/bank-accounts',
+        label: 'Comptes bancaires',
+        icon: Landmark,
         permission: 'payments.view',
       },
       {

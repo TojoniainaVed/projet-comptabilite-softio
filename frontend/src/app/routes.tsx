@@ -66,7 +66,19 @@ export const routes: RouteObject[] = [
                 {
                   path: 'reports',
                   ...page(() =>
+                    import('@/features/reports/ReportsHubPage').then((m) => m.ReportsHubPage),
+                  ),
+                },
+                {
+                  path: 'reports/legacy',
+                  ...page(() =>
                     import('@/features/reports/ReportsPage').then((m) => m.ReportsPage),
+                  ),
+                },
+                {
+                  path: 'reports/:slug',
+                  ...page(() =>
+                    import('@/features/reports/StatementPage').then((m) => m.StatementPage),
                   ),
                 },
                 {
@@ -81,6 +93,14 @@ export const routes: RouteObject[] = [
                   path: 'accounts',
                   ...page(() =>
                     import('@/features/accounts/AccountsPage').then((m) => m.AccountsPage),
+                  ),
+                },
+              ]),
+              guard('invoices.view', [
+                {
+                  path: 'products',
+                  ...page(() =>
+                    import('@/features/products/ProductsPage').then((m) => m.ProductsPage),
                   ),
                 },
               ]),
@@ -297,7 +317,25 @@ export const routes: RouteObject[] = [
                   ),
                 },
               ]),
+              guard('entries.view', [
+                {
+                  path: 'fixed-assets',
+                  ...page(() =>
+                    import('@/features/assets/FixedAssetsPage').then((m) => m.FixedAssetsPage),
+                  ),
+                },
+                {
+                  path: 'loans',
+                  ...page(() => import('@/features/assets/LoansPage').then((m) => m.LoansPage)),
+                },
+              ]),
               guard('payments.view', [
+                {
+                  path: 'bank-accounts',
+                  ...page(() =>
+                    import('@/features/bank-accounts/BankAccountsPage').then((m) => m.BankAccountsPage),
+                  ),
+                },
                 {
                   path: 'payments',
                   ...page(() =>

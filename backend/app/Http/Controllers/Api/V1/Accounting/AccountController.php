@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AccountRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
+use App\Services\Accounting\ChartOfAccountsLoader;
+use App\Services\Accounting\CompanyAccountingBootstrap;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +37,7 @@ class AccountController extends Controller
             ))
             ->when($request->filled('type'), fn ($q) => $q->where('type', $request->string('type')->value()))
             ->when($request->filled('category'), fn ($q) => $q->where('category', $request->string('category')->value()))
+            ->when($request->filled('is_group'), fn ($q) => $q->where('is_group', $request->boolean('is_group')))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('code');
 
@@ -58,6 +61,21 @@ class AccountController extends Controller
         ]);
 
         return AccountResource::make($account)->response()->setStatusCode(201);
+    }
+
+    /** Charge (ou complète) le plan comptable avec le PCG 2005 de Madagascar, sans écraser les comptes existants. */
+    public function loadPcg(Request $request, ChartOfAccountsLoader $loader, CompanyAccountingBootstrap $bootstrap): JsonResponse
+    {
+        $this->authorize('accounts.create');
+
+        $company = $request->user()->company;
+        $result = $loader->load($company);
+        $bootstrap->ensurePaymentTerms($company);
+        $bootstrap->ensureStarterProducts($company);
+
+        $this->audit->log('account.pcg_loaded', $company, $result);
+
+        return response()->json(['data' => $result]);
     }
 
     public function show(Account $account): AccountResource
