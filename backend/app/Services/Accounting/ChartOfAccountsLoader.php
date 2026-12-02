@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\Company;
 
 /**
- * Charge le plan de comptes recommandé du PCG 2005 de Madagascar pour une entreprise.
+ * Charge le plan de comptes recommandé d'un référentiel (PCG 2005 de Madagascar par défaut, PCG français).
  *
  * Idempotent : un compte dont le code existe déjà n'est jamais écrasé (intitulé, statut et rôle restent
  * ceux de l'entreprise) ; seul un rattachement manquant à son compte parent est complété.
@@ -15,7 +15,7 @@ use App\Models\Company;
 class ChartOfAccountsLoader
 {
     /** @return array{created:int,existing:int,total:int} */
-    public function load(Company $company): array
+    public function load(Company $company, string $template = ChartTemplates::DEFAULT): array
     {
         $created = 0;
         $existing = 0;
@@ -23,7 +23,7 @@ class ChartOfAccountsLoader
 
         $accounts = Account::withoutGlobalScopes()->where('company_id', $company->id)->get()->keyBy('code');
 
-        foreach (PcgMadagascar::all() as $row) {
+        foreach (ChartTemplates::rows($template) as $row) {
             $account = $accounts->get($row['code']);
 
             if ($account === null) {

@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   Scale,
+  Upload,
 } from 'lucide-react'
 
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -24,10 +25,10 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useListParams } from '@/hooks/useListParams'
 import { accountCategoryLabels, accountTypeLabels } from '@/lib/labels'
 import { errorMessage } from '@/lib/form-errors'
-import { useToast } from '@/components/feedback/Toast'
 
-import { accountsApi, useLoadPcg } from '@/features/accounts/api'
+import { accountsApi } from '@/features/accounts/api'
 import { AccountFormModal } from '@/features/accounts/AccountFormModal'
+import { ImportAccountsModal, LoadTemplateModal } from '@/features/accounts/ChartModals'
 
 import type { Account } from '@/types/api'
 
@@ -212,10 +213,8 @@ function AccountRows({ nodes, level, collapsed, onToggle, onEdit, canEdit }: Acc
   )
 }
 
-export function AccountsPage() {
+export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
   const { can } = useAuth()
-  const toast = useToast()
-  const loadPcg = useLoadPcg()
   const list = useListParams()
 
   // Liste complète limitée à 500 comptes par le backend.
@@ -232,6 +231,8 @@ export function AccountsPage() {
 
   const [showClasses, setShowClasses] = useState(false)
   const [showPcg, setShowPcg] = useState(false)
+  const [loadingTemplate, setLoadingTemplate] = useState(false)
+  const [importing, setImporting] = useState(false)
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
@@ -303,15 +304,22 @@ export function AccountsPage() {
     resetTree()
   }
 
+  // Référentiel reconnu d'après les comptes de TVA présents (4457 : Madagascar ; 44571 : France).
+  const codes = new Set(allAccounts.map((account) => account.code))
+  const referential = codes.has('44571') ? 'PCG France' : codes.has('4457') ? 'PCG 2005' : 'Personnalisé'
+  const isMadagascar = referential === 'PCG 2005'
+
   const canCreate = can('accounts.create')
   const canEdit = can('accounts.update')
 
   return (
     <>
-      <PageHeader
-        title="Plan comptable"
-        description="Consultez et gérez votre plan comptable selon le PCG 2005."
-      />
+      {!embedded && (
+        <PageHeader
+          title="Plan comptable"
+          description="Consultez et gérez votre plan comptable (PCG 2005 Madagascar, PCG France ou plan importé)."
+        />
+      )}
 
       {/* Cartes statistiques interactives */}
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -375,7 +383,7 @@ export function AccountsPage() {
         <button
           type="button"
           onClick={() => {
-            setShowPcg((previous) => !previous)
+            if (isMadagascar) setShowPcg((previous) => !previous)
             setShowClasses(false)
           }}
           aria-expanded={showPcg}
@@ -383,8 +391,8 @@ export function AccountsPage() {
         >
           <StatCard
             label="Référentiel"
-            value="PCG 2005"
-            hint="Cliquer pour consulter le référentiel"
+            value={referential}
+            hint={isMadagascar ? 'Cliquer pour consulter le référentiel' : 'Référentiel détecté sur vos comptes'}
             icon={<BookOpen className="size-5 text-violet-600" />}
           />
         </button>
@@ -462,7 +470,7 @@ export function AccountsPage() {
       )}
 
       {/* Lecteur du référentiel officiel PCG 2005 */}
-      {showPcg && (
+      {showPcg && isMadagascar && (
         <Card className="mb-5">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -554,19 +562,20 @@ export function AccountsPage() {
                   size="sm"
                   variant="secondary"
                   icon={<BookOpen className="size-4" />}
-                  loading={loadPcg.isPending}
-                  onClick={async () => {
-                    try {
-                      const result = await loadPcg.mutateAsync()
-                      toast.success(
-                        `PCG 2005 chargé : ${result.data.created} compte(s) ajouté(s), ${result.data.existing} déjà présent(s).`,
-                      )
-                    } catch (error) {
-                      toast.error(errorMessage(error))
-                    }
-                  }}
+                  onClick={() => setLoadingTemplate(true)}
                 >
-                  Charger le PCG 2005
+                  Charger un référentiel
+                </Button>
+              )}
+
+              {canCreate && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon={<Upload className="size-4" />}
+                  onClick={() => setImporting(true)}
+                >
+                  Importer Excel
                 </Button>
               )}
 
@@ -659,6 +668,8 @@ export function AccountsPage() {
       </Card>
 
       <AccountFormModal account={editing} onClose={() => setEditing(null)} />
+      <LoadTemplateModal open={loadingTemplate} onClose={() => setLoadingTemplate(false)} />
+      <ImportAccountsModal open={importing} onClose={() => setImporting(false)} />
     </>
   )
 }

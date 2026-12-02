@@ -89,12 +89,8 @@ export const routes: RouteObject[] = [
                 },
               ]),
               guard('accounts.view', [
-                {
-                  path: 'accounts',
-                  ...page(() =>
-                    import('@/features/accounts/AccountsPage').then((m) => m.AccountsPage),
-                  ),
-                },
+                // Le plan comptable se gère désormais dans Paramètres comptables.
+                { path: 'accounts', element: <Navigate to="/settings?tab=accounts" replace /> },
               ]),
               guard('invoices.view', [
                 {

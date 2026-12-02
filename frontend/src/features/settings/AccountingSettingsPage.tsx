@@ -1,4 +1,5 @@
 import { useState, type ComponentProps } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Lock, Pencil, Plus, Settings2 } from 'lucide-react'
@@ -23,6 +24,7 @@ import { ActiveBadge, StatusBadge } from '@/components/ui/StatusBadges'
 import { applyApiErrors, errorMessage } from '@/lib/form-errors'
 import { formatDate } from '@/lib/utils'
 import { fiscalYearsApi, journalsApi } from '@/features/settings/api'
+import { AccountsPage } from '@/features/accounts/AccountsPage'
 import { CompanyPanel } from '@/features/settings/CompanyPanel'
 import { DefaultAccountsPanel } from '@/features/settings/DefaultAccountsPanel'
 import { InvoiceTemplatePanel } from '@/features/settings/InvoiceTemplatePanel'
@@ -31,7 +33,9 @@ import { TaxesPanel } from '@/features/settings/TaxesPanel'
 import type { FiscalYear, Journal } from '@/types/api'
 
 export function AccountingSettingsPage() {
-  const [tab, setTab] = useState('general')
+  const { can } = useAuth()
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState(params.get('tab') ?? 'general')
   return (
     <>
       <PageHeader
@@ -57,6 +61,9 @@ export function AccountingSettingsPage() {
         onChange={setTab}
         tabs={[
           { id: 'general', label: 'Général', content: <CompanyPanel /> },
+          ...(can('accounts.view')
+            ? [{ id: 'accounts', label: 'Plan comptable', content: <AccountsPage embedded /> }]
+            : []),
           { id: 'taxes', label: 'Taxes', content: <TaxesPanel /> },
           { id: 'defaults', label: 'Comptes par défaut', content: <DefaultAccountsPanel /> },
           { id: 'terms', label: 'Conditions de paiement', content: <PaymentTermsPanel /> },

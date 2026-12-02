@@ -37,6 +37,9 @@ class InvoiceResource extends JsonResource
             'amount_due' => Money::fromCents($this->amountDueCents()),
             'notes' => $this->notes,
             'journal_entry_id' => $this->journal_entry_id,
+            'document' => $this->document_path
+                ? ['name' => $this->document_name, 'mime' => $this->document_mime, 'size' => $this->document_size]
+                : null,
             'posted_at' => $this->posted_at?->toIso8601String(),
             'lines' => $this->whenLoaded('lines', fn () => $this->lines->map(fn ($line) => [
                 'id' => $line->id,

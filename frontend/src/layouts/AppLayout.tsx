@@ -8,7 +8,6 @@ import {
   Landmark,
   Package,
   LayoutDashboard,
-  ListTree,
   Receipt,
   Settings,
   ShieldCheck,
@@ -27,12 +26,6 @@ const nav: NavItem[] = [
     icon: LayoutDashboard,
     permission: 'reports.view',
     end: true,
-  },
-  {
-    to: '/accounts',
-    label: 'Plan comptable',
-    icon: ListTree,
-    permission: 'accounts.view',
   },
   {
     to: '/journal-entries',

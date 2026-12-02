@@ -268,6 +268,7 @@ export interface Invoice {
   notes: string | null
   journal_entry_id: number | null
   posted_at: string | null
+  document?: { name: string | null; mime: string | null; size: number | null } | null
   lines?: InvoiceLine[]
 }
 

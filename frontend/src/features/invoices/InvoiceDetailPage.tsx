@@ -19,6 +19,7 @@ import { InvoiceStatusBadge } from '@/components/ui/StatusBadges'
 import { useInvoiceCompany } from '@/features/invoices/api'
 import { InvoicePrintDocument } from '@/features/invoices/InvoicePrintDocument'
 import { PayInvoiceModal } from '@/features/invoices/PayInvoiceModal'
+import { InvoiceDocumentCard } from '@/features/invoices/InvoiceDocumentCard'
 
 import { errorMessage } from '@/lib/form-errors'
 import { formatDate, formatMoney, formatNumber } from '@/lib/utils'
@@ -223,6 +224,8 @@ export function InvoiceDetailPage({ kind }: { kind: InvoiceType }) {
           </p>
         )}
       </Card>
+
+      <InvoiceDocumentCard invoice={invoice} canEdit={can('invoices.update')} />
 
       <Card title="Lignes" padded={false} className="mt-6">
         <div className="overflow-x-auto">

@@ -98,13 +98,14 @@ export function InvoicesPage({ kind }: { kind: InvoiceType }) {
     <>
       <PageHeader
         title={isCustomer ? 'Factures clients' : 'Factures fournisseurs'}
+        description="Enregistrez vos factures dans la comptabilité : déposez le document, l'IA remplit le formulaire, puis comptabilisez."
         actions={
           can('invoices.create') && (
             <Button
               icon={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => navigate(`${base}/new`)}
             >
-              Nouvelle facture
+              Enregistrer une facture
             </Button>
           )
         }

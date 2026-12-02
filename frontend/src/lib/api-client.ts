@@ -74,14 +74,15 @@ async function request(path: string, options: RequestOptions = {}): Promise<Resp
   const token = authStorage.get()
   const headers: Record<string, string> = { Accept: 'application/json', ...options.headers }
   if (token) headers.Authorization = `Bearer ${token}`
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+  if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   let response: Response
   try {
     response = await fetch(buildUrl(path, options.query), {
       method: options.method ?? 'GET',
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
       signal: options.signal,
     })
   } catch (error) {
@@ -108,13 +109,26 @@ export const api = {
     json<T>(path, { query, signal }),
   post: <T>(path: string, body?: unknown, headers?: Record<string, string>) =>
     json<T>(path, { method: 'POST', body: body ?? {}, headers }),
+  /** Envoi d'un fichier (multipart) ; le navigateur fixe lui-même l'en-tête Content-Type. */
+  upload: <T>(path: string, form: FormData) => json<T>(path, { method: 'POST', body: form }),
   put: <T>(path: string, body?: unknown) => json<T>(path, { method: 'PUT', body: body ?? {} }),
   patch: <T>(path: string, body?: unknown) => json<T>(path, { method: 'PATCH', body: body ?? {} }),
   delete: <T = void>(path: string) => json<T>(path, { method: 'DELETE' }),
 
+  /** Récupère un fichier protégé (document d'une facture) avec l'en-tête d'authentification. */
+  async blob(path: string): Promise<Blob> {
+    const response = await request(path, { headers: { Accept: '*/*' } })
+    return response.blob()
+  },
+
   /** Télécharge un fichier (export CSV) en conservant l'en-tête d'authentification. */
-  async download(path: string, filename: string, query?: QueryParams): Promise<void> {
-    const response = await request(path, { query, headers: { Accept: 'text/csv' } })
+  async download(
+    path: string,
+    filename: string,
+    query?: QueryParams,
+    accept = 'text/csv',
+  ): Promise<void> {
+    const response = await request(path, { query, headers: { Accept: accept } })
     const url = URL.createObjectURL(await response.blob())
     const link = document.createElement('a')
     link.href = url

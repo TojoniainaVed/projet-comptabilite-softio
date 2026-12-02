@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /** Charge le plan comptable PCG 2005 (Madagascar) pour une entreprise ou pour toutes, sans écraser l'existant. */
 class LoadPcgCommand extends Command
 {
-    protected $signature = 'comptabilite:charger-pcg {company? : Identifiant de l\'entreprise (toutes par défaut)}';
+    protected $signature = 'comptabilite:charger-pcg {company? : Identifiant de l\'entreprise (toutes par défaut)} {--plan=pcg2005-mg : Référentiel (pcg2005-mg ou pcg-fr)}';
 
     protected $description = 'Charge le plan comptable PCG 2005 de Madagascar, les produits et conditions de paiement de départ';
 
@@ -19,7 +19,7 @@ class LoadPcgCommand extends Command
         $companies = Company::query()->when($this->argument('company'), fn ($q, $id) => $q->whereKey($id))->get();
 
         foreach ($companies as $company) {
-            $result = $loader->load($company);
+            $result = $loader->load($company, (string) $this->option('plan'));
             $bootstrap->ensurePaymentTerms($company);
             $bootstrap->ensureStarterProducts($company);
             $this->info("{$company->name} : {$result['created']} compte(s) créé(s), {$result['existing']} déjà présent(s).");

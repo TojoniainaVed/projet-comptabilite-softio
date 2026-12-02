@@ -23,6 +23,9 @@ import { productsApi } from '@/features/products/api'
 import { paymentTermsApi } from '@/features/settings/api'
 import { customersApi, suppliersApi } from '@/features/partners/api'
 import { computeInvoiceTotals } from '@/features/invoices/totals'
+import { InvoiceScanPanel } from '@/features/invoices/InvoiceScanPanel'
+import type { ScanResult } from '@/features/invoices/scan'
+import { uploadInvoiceDocument } from '@/features/invoices/document'
 import { invoiceBasePath, invoicesApi } from '@/features/invoices/api'
 import type { InvoiceType } from '@/types/api'
 
@@ -89,6 +92,7 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
   const create = invoicesApi.useCreate()
   const update = invoicesApi.useUpdate()
   const [formError, setFormError] = useState<string | null>(null)
+  const [attached, setAttached] = useState<File | null>(null)
 
   const {
     register,
@@ -111,7 +115,7 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
       lines: [blankLine],
     },
   })
-  const { fields, append, remove } = useFieldArray({ control, name: 'lines' })
+  const { fields, append, remove, replace } = useFieldArray({ control, name: 'lines' })
   const watched = useWatch({ control, name: 'lines' })
   const totals = computeInvoiceTotals(watched ?? [])
   const termId = useWatch({ control, name: 'payment_term_id' })
@@ -126,6 +130,33 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
       })
     }
   }, [termId, invoiceDate, terms.data, setValue])
+
+  /** Résultat de la lecture IA : les champs lus remplacent le formulaire (rien n'est enregistré). */
+  const applyScan = (scan: ScanResult) => {
+    if (!scan.usable) return
+    const inv = scan.invoice
+    if (inv.partner_id) setValue('partner_id', String(inv.partner_id), { shouldValidate: true })
+    // Une échéance lue sur la facture remplace toute condition de paiement.
+    setValue('payment_term_id', '')
+    const date = inv.invoice_date ?? getValues('invoice_date')
+    setValue('invoice_date', date, { shouldValidate: true })
+    setValue('due_date', inv.due_date ?? date, { shouldValidate: true })
+    if (inv.reference && !isCustomer) setValue('supplier_reference', inv.reference)
+    const notes = [inv.notes, isCustomer && inv.reference ? `Réf. : ${inv.reference}` : null].filter(Boolean).join(' — ')
+    if (notes) setValue('notes', notes)
+    if (inv.lines.length > 0) {
+      replace(
+        inv.lines.map((l) => ({
+          product_id: '',
+          account_id: String(l.account_id ?? scan.suggested_account_id ?? ''),
+          description: l.description,
+          quantity: l.quantity,
+          unit_price: l.unit_price,
+          tax_rate: l.tax_rate,
+        })),
+      )
+    }
+  }
 
   /** Produit choisi : compte comptable, description, prix et TVA sont renseignés automatiquement. */
   const applyProduct = (index: number, productId: string) => {
@@ -189,7 +220,15 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
       const result = invoiceId
         ? await update.mutateAsync({ id: invoiceId, input })
         : await create.mutateAsync({ ...input, type: kind })
-      toast.success('Brouillon enregistré.')
+      toast.success('Facture enregistrée en brouillon.')
+      // Le document lu par l'IA est conservé avec la facture comme justificatif.
+      if (!invoiceId && attached) {
+        try {
+          await uploadInvoiceDocument(result.data.id, attached)
+        } catch {
+          toast.error("La facture est enregistrée, mais le document n'a pas pu y être joint : joignez-le depuis la facture.")
+        }
+      }
       navigate(`${base}/${result.data.id}`)
     } catch (error) {
       setFormError(applyApiErrors(error, setError))
@@ -203,8 +242,8 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
           invoiceId
             ? 'Modifier la facture'
             : isCustomer
-              ? 'Nouvelle facture client'
-              : 'Nouvelle facture fournisseur'
+              ? 'Enregistrer une facture client'
+              : 'Enregistrer une facture fournisseur'
         }
         breadcrumbs={[
           { label: isCustomer ? 'Factures clients' : 'Factures fournisseurs', to: base },
@@ -213,6 +252,7 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
       />
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         {formError && <InlineAlert>{formError}</InlineAlert>}
+        {!invoiceId && <InvoiceScanPanel kind={kind} onResult={applyScan} onFile={setAttached} />}
         <Card>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <FormField

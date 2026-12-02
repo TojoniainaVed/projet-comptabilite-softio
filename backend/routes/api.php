@@ -80,6 +80,9 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('dashboard', Accounting\DashboardController::class);
 
+            Route::get('accounts/templates', [Accounting\AccountController::class, 'templates']);
+            Route::get('accounts/import-template', [Accounting\AccountController::class, 'importTemplate']);
+            Route::post('accounts/import', [Accounting\AccountController::class, 'import']);
             Route::post('accounts/load-pcg', [Accounting\AccountController::class, 'loadPcg']);
             Route::apiResource('accounts', Accounting\AccountController::class)->except('destroy');
             Route::apiResource('products', Accounting\ProductController::class)->only(['index', 'store', 'update']);
@@ -100,6 +103,10 @@ Route::prefix('v1')->group(function (): void {
                 Route::delete("$uri/{id}", [Accounting\PartnerController::class, 'destroy'])->whereNumber('id')->defaults('type', $type);
             }
 
+            Route::post('invoices/scan', Accounting\InvoiceScanController::class)->middleware('throttle:15,1');
+            Route::post('invoices/{invoice}/document', [Accounting\InvoiceDocumentController::class, 'store'])->middleware('throttle:30,1');
+            Route::get('invoices/{invoice}/document', [Accounting\InvoiceDocumentController::class, 'show']);
+            Route::delete('invoices/{invoice}/document', [Accounting\InvoiceDocumentController::class, 'destroy']);
             Route::post('invoices/{invoice}/post', [Accounting\InvoiceController::class, 'post']);
             Route::post('invoices/{invoice}/cancel', [Accounting\InvoiceController::class, 'cancel']);
             Route::post('invoices/{invoice}/payments', [Accounting\InvoiceController::class, 'pay']);

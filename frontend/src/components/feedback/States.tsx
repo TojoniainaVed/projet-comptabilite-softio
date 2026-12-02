@@ -46,13 +46,15 @@ export function InlineAlert({
   tone = 'danger',
   children,
 }: {
-  tone?: 'danger' | 'info'
+  tone?: 'danger' | 'info' | 'warning'
   children: ReactNode
 }) {
   const styles =
     tone === 'danger'
       ? 'border-danger/30 bg-danger/10 text-danger'
-      : 'border-info/30 bg-info/10 text-info'
+      : tone === 'warning'
+        ? 'border-warning/30 bg-warning/10 text-warning'
+        : 'border-info/30 bg-info/10 text-info'
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}

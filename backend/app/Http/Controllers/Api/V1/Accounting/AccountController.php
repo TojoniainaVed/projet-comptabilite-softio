@@ -6,12 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AccountRequest;
 use App\Http\Resources\AccountResource;
 use App\Models\Account;
+use App\Services\Accounting\AccountImporter;
 use App\Services\Accounting\ChartOfAccountsLoader;
+use App\Services\Accounting\ChartTemplates;
 use App\Services\Accounting\CompanyAccountingBootstrap;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use App\Support\Xlsx;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountController extends Controller
 {
@@ -63,17 +68,80 @@ class AccountController extends Controller
         return AccountResource::make($account)->response()->setStatusCode(201);
     }
 
-    /** Charge (ou complète) le plan comptable avec le PCG 2005 de Madagascar, sans écraser les comptes existants. */
+    /** Référentiels de plan comptable proposés (PCG 2005 Madagascar, PCG France). */
+    public function templates(): JsonResponse
+    {
+        $this->authorize('accounts.view');
+
+        $data = [];
+        foreach (ChartTemplates::all() as $key => $template) {
+            $data[] = [
+                'key' => $key,
+                'label' => $template['label'],
+                'description' => $template['description'],
+                'account_count' => count(ChartTemplates::rows($key)),
+            ];
+        }
+
+        return response()->json(['data' => $data]);
+    }
+
+    /** Charge (ou complète) le plan comptable avec le référentiel choisi, sans écraser les comptes existants. */
     public function loadPcg(Request $request, ChartOfAccountsLoader $loader, CompanyAccountingBootstrap $bootstrap): JsonResponse
     {
         $this->authorize('accounts.create');
 
+        $template = $request->validate([
+            'template' => ['nullable', Rule::in(array_keys(ChartTemplates::all()))],
+        ])['template'] ?? ChartTemplates::DEFAULT;
+
         $company = $request->user()->company;
-        $result = $loader->load($company);
+        $result = $loader->load($company, $template) + ['template' => $template, 'label' => ChartTemplates::label($template)];
         $bootstrap->ensurePaymentTerms($company);
         $bootstrap->ensureStarterProducts($company);
 
         $this->audit->log('account.pcg_loaded', $company, $result);
+
+        return response()->json(['data' => $result]);
+    }
+
+    /** Modèle Excel à remplir pour importer des comptes. */
+    public function importTemplate(): StreamedResponse
+    {
+        $this->authorize('accounts.create');
+
+        $path = Xlsx::write(AccountImporter::templateRows(), 'Plan comptable', [12, 44, 14, 16, 16, 14]);
+
+        return response()->streamDownload(function () use ($path): void {
+            readfile($path);
+            @unlink($path);
+        }, 'modele-import-plan-comptable.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    /** Importe des comptes depuis Excel (.xlsx) ou CSV ; `dry_run` vérifie le fichier sans rien enregistrer. */
+    public function import(Request $request, AccountImporter $importer): JsonResponse
+    {
+        $this->authorize('accounts.create');
+
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:5120'],
+            'dry_run' => ['sometimes', 'boolean'],
+        ], [
+            'file.required' => 'Choisissez un fichier Excel ou CSV.',
+            'file.max' => 'Le fichier ne doit pas dépasser 5 Mo.',
+        ]);
+
+        $result = $importer->import($request->user()->company, $request->file('file'), $request->boolean('dry_run'));
+
+        if (! $result['dry_run']) {
+            $this->audit->log('account.imported', $request->user()->company, [
+                'created' => $result['created'],
+                'skipped' => $result['skipped'],
+                'errors' => count($result['errors']),
+            ]);
+        }
 
         return response()->json(['data' => $result]);
     }

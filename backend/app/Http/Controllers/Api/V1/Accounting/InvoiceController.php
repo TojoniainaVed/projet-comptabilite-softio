@@ -73,7 +73,11 @@ class InvoiceController extends Controller
     {
         $this->authorize('delete', $invoice);
 
+        $document = $invoice->document_path;
         $this->invoices->deleteDraft($invoice);
+        if ($document) {
+            \Illuminate\Support\Facades\Storage::disk('local')->delete($document);
+        }
         $this->audit->log('invoice.deleted', $invoice);
 
         return $this->noContent();

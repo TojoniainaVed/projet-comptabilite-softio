@@ -119,7 +119,7 @@ export function ProductsPage() {
           error={query.isError ? errorMessage(query.error) : null}
           onRetry={() => void query.refetch()}
           emptyTitle="Aucun produit"
-          emptyDescription="Chargez le PCG 2005 depuis le Plan comptable pour obtenir les produits de départ."
+          emptyDescription="Chargez un plan comptable depuis Paramètres, onglet Plan comptable, pour obtenir les produits de départ."
         />
       </Card>
       <ProductModal product={editing} onClose={() => setEditing(null)} />
