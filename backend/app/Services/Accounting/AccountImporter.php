@@ -55,17 +55,29 @@ class AccountImporter
         'category' => ['role', 'categorie', 'fonction'],
         'parent' => ['parent', 'compte parent', 'compte de rattachement', 'rattache a'],
         'group' => ['regroupement', 'groupe', 'compte de regroupement'],
+        'active' => ['actif', 'active', 'statut', 'en service'],
+    ];
+
+    private const TYPE_LABELS = ['asset' => 'Actif', 'liability' => 'Passif', 'equity' => 'Capitaux', 'income' => 'Produit', 'expense' => 'Charge'];
+
+    private const CATEGORY_LABELS = [
+        'receivable' => 'Clients', 'payable' => 'Fournisseurs', 'bank' => 'Banque', 'cash' => 'Caisse',
+        'vat_collected' => 'TVA collectée', 'vat_deductible' => 'TVA déductible',
     ];
 
     /**
-     * @return array{created:int,skipped:int,errors:list<array{line:int,code:string,message:string}>,preview:list<array{code:string,name:string,type:string}>,dry_run:bool}
+     * Avec $update, un compte déjà présent est mis à jour (intitulé et statut actif) ; son type, son rôle et son parent ne changent jamais.
+     *
+     * @return array{created:int,updated:int,skipped:int,errors:list<array{line:int,code:string,message:string}>,preview:list<array{code:string,name:string,type:string}>,dry_run:bool}
      */
-    public function import(Company $company, UploadedFile $file, bool $dryRun): array
+    public function import(Company $company, UploadedFile $file, bool $dryRun, bool $update = false): array
     {
         $rows = $this->readRows($file);
         [$columns, $start] = $this->detectColumns($rows);
 
-        $existing = Account::withoutGlobalScopes()->where('company_id', $company->id)->get(['id', 'code', 'category']);
+        $existing = Account::withoutGlobalScopes()->where('company_id', $company->id)->get(['id', 'code', 'category', 'name', 'is_active']);
+        $byCode = $existing->keyBy('code');
+        $updates = [];
         $known = $existing->pluck('id', 'code')->all();          // code => id (ou 0 pour les comptes du fichier)
         $takenRoles = $existing->pluck('category')->filter()->flip()->all();
 
@@ -101,7 +113,22 @@ class AccountImporter
             $seen[$code] = $line;
 
             if (isset($known[$code])) {
-                $skipped++;
+                $current = $byCode->get($code);
+                $change = [];
+                if ($update && $current !== null) {
+                    if ($name !== $current->name) {
+                        $change['name'] = $name;
+                    }
+                    $active = $this->activeFlag($get('active'));
+                    if ($active !== null && $active !== (bool) $current->is_active) {
+                        $change['is_active'] = $active;
+                    }
+                }
+                if ($change === []) {
+                    $skipped++;
+                } else {
+                    $updates[$current->id] = $change;
+                }
 
                 continue;
             }
@@ -165,11 +192,14 @@ class AccountImporter
         $preview = array_map(fn ($p) => ['code' => $p['code'], 'name' => $p['name'], 'type' => $p['type']], array_slice(array_values($plan), 0, 15));
         usort($errors, fn ($a, $b) => $a['line'] <=> $b['line']);
 
-        if ($dryRun || $plan === []) {
-            return ['created' => count($plan), 'skipped' => $skipped, 'errors' => $errors, 'preview' => $preview, 'dry_run' => true];
+        if ($dryRun || ($plan === [] && $updates === [])) {
+            return ['created' => count($plan), 'updated' => count($updates), 'skipped' => $skipped, 'errors' => $errors, 'preview' => $preview, 'dry_run' => true];
         }
 
-        DB::transaction(function () use ($company, $plan): void {
+        DB::transaction(function () use ($company, $plan, $updates): void {
+            foreach ($updates as $id => $change) {
+                Account::withoutGlobalScopes()->where('company_id', $company->id)->whereKey($id)->update($change);
+            }
             $ids = Account::withoutGlobalScopes()->where('company_id', $company->id)->pluck('id', 'code')->all();
             $parents = [];
             $createdIds = [];
@@ -212,19 +242,58 @@ class AccountImporter
             }
         });
 
-        return ['created' => count($plan), 'skipped' => $skipped, 'errors' => $errors, 'preview' => $preview, 'dry_run' => false];
+        return ['created' => count($plan), 'updated' => count($updates), 'skipped' => $skipped, 'errors' => $errors, 'preview' => $preview, 'dry_run' => false];
+    }
+
+    /** Plan comptable de l'entreprise au format du modèle d'import : à modifier dans Excel puis à réimporter. @return list<list<string>> */
+    public static function exportRows(Company $company): array
+    {
+        $accounts = Account::withoutGlobalScopes()->where('company_id', $company->id)->orderBy('code')->get();
+        $codes = $accounts->pluck('code', 'id');
+
+        $rows = [['Code', 'Intitulé', 'Type', 'Rôle', 'Compte parent', 'Regroupement', 'Actif']];
+        foreach ($accounts->sort(fn ($a, $b) => strnatcmp((string) $a->code, (string) $b->code)) as $a) {
+            $rows[] = [
+                (string) $a->code,
+                (string) $a->name,
+                self::TYPE_LABELS[$a->type] ?? (string) $a->type,
+                $a->category ? (self::CATEGORY_LABELS[$a->category] ?? '') : '',
+                $a->parent_id ? (string) ($codes[$a->parent_id] ?? '') : '',
+                $a->is_group ? 'oui' : 'non',
+                $a->is_active ? 'oui' : 'non',
+            ];
+        }
+
+        return $rows;
+    }
+
+    /** Oui/non lu dans la colonne Actif ; null si la cellule est vide ou incomprise. */
+    private function activeFlag(mixed $value): ?bool
+    {
+        $v = $this->normalize((string) ($value ?? ''));
+        if ($v === '') {
+            return null;
+        }
+        if (in_array($v, ['oui', 'o', 'yes', 'y', '1', 'true', 'vrai', 'x', 'actif', 'active'], true)) {
+            return true;
+        }
+        if (in_array($v, ['non', 'n', 'no', '0', 'false', 'faux', 'inactif', 'inactive'], true)) {
+            return false;
+        }
+
+        return null;
     }
 
     /** Modèle Excel à remplir : en-têtes et quelques exemples. @return list<list<string>> */
     public static function templateRows(): array
     {
         return [
-            ['Code', 'Intitulé', 'Type', 'Rôle', 'Compte parent', 'Regroupement'],
-            ['411', 'Clients', 'Actif', 'Clients', '41', 'non'],
-            ['401', 'Fournisseurs', 'Passif', 'Fournisseurs', '40', 'non'],
-            ['512', 'Banque', 'Actif', 'Banque', '', 'non'],
-            ['706', 'Prestations de services', 'Produit', '', '', 'non'],
-            ['622', 'Honoraires', 'Charge', '', '', 'non'],
+            ['Code', 'Intitulé', 'Type', 'Rôle', 'Compte parent', 'Regroupement', 'Actif'],
+            ['411', 'Clients', 'Actif', 'Clients', '41', 'non', 'oui'],
+            ['401', 'Fournisseurs', 'Passif', 'Fournisseurs', '40', 'non', 'oui'],
+            ['512', 'Banque', 'Actif', 'Banque', '', 'non', 'oui'],
+            ['706', 'Prestations de services', 'Produit', '', '', 'non', 'oui'],
+            ['622', 'Honoraires', 'Charge', '', '', 'non', 'oui'],
         ];
     }
 

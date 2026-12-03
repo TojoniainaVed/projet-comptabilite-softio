@@ -105,12 +105,28 @@ class AccountController extends Controller
         return response()->json(['data' => $result]);
     }
 
+    /** Exporte tout le plan comptable de l'entreprise en Excel (même format que l'import). */
+    public function export(Request $request): StreamedResponse
+    {
+        $this->authorize('accounts.view');
+
+        $path = Xlsx::write(AccountImporter::exportRows($request->user()->company), 'Plan comptable', [12, 44, 14, 16, 16, 14, 10]);
+        $this->audit->log('account.exported', $request->user()->company, []);
+
+        return response()->streamDownload(function () use ($path): void {
+            readfile($path);
+            @unlink($path);
+        }, 'plan-comptable-'.now()->format('Y-m-d').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
     /** Modèle Excel à remplir pour importer des comptes. */
     public function importTemplate(): StreamedResponse
     {
         $this->authorize('accounts.create');
 
-        $path = Xlsx::write(AccountImporter::templateRows(), 'Plan comptable', [12, 44, 14, 16, 16, 14]);
+        $path = Xlsx::write(AccountImporter::templateRows(), 'Plan comptable', [12, 44, 14, 16, 16, 14, 10]);
 
         return response()->streamDownload(function () use ($path): void {
             readfile($path);
@@ -128,16 +144,22 @@ class AccountController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'max:5120'],
             'dry_run' => ['sometimes', 'boolean'],
+            'update' => ['sometimes', 'boolean'],
         ], [
             'file.required' => 'Choisissez un fichier Excel ou CSV.',
             'file.max' => 'Le fichier ne doit pas dépasser 5 Mo.',
         ]);
 
-        $result = $importer->import($request->user()->company, $request->file('file'), $request->boolean('dry_run'));
+        if ($request->boolean('update')) {
+            $this->authorize('accounts.update');
+        }
+
+        $result = $importer->import($request->user()->company, $request->file('file'), $request->boolean('dry_run'), $request->boolean('update'));
 
         if (! $result['dry_run']) {
             $this->audit->log('account.imported', $request->user()->company, [
                 'created' => $result['created'],
+                'updated' => $result['updated'],
                 'skipped' => $result['skipped'],
                 'errors' => count($result['errors']),
             ]);

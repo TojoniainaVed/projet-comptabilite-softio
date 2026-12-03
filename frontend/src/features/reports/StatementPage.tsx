@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Download, Printer } from 'lucide-react'
+import { Download, Printer, SlidersHorizontal } from 'lucide-react'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,7 @@ import { api } from '@/lib/api-client'
 import { errorMessage } from '@/lib/form-errors'
 import { cn, formatDate, formatNumber } from '@/lib/utils'
 import { findReport } from '@/features/reports/catalog'
+import { NonDeductibleModal } from '@/features/reports/NonDeductibleModal'
 import { presetRange, periodPresetLabels, accountClassLabels, type PeriodPreset } from '@/features/reports/periods'
 import {
   statementToCsv,
@@ -48,6 +49,7 @@ export function StatementPage() {
   const [yearFilter, setYearFilter] = useState('')
   const [partnerType, setPartnerType] = useState('customer')
   const [partnerId, setPartnerId] = useState('')
+  const [marking, setMarking] = useState(false)
   const customers = customersApi.useOptions()
   const suppliers = suppliersApi.useOptions()
   const partnerChoices = (entry?.kind === 'customer' || partnerType === 'customer' ? customers.data : suppliers.data) ?? []
@@ -112,6 +114,14 @@ export function StatementPage() {
         breadcrumbs={[{ label: 'Rapports', to: '/reports' }, { label: entry.label }]}
         actions={
           <>
+            {slug === 'non-deductible' && can('accounts.update') && (
+              <Button
+                icon={<SlidersHorizontal className="size-4" aria-hidden="true" />}
+                onClick={() => setMarking(true)}
+              >
+                Paramétrer les comptes
+              </Button>
+            )}
             {can('reports.export') && (
               <Button
                 variant="secondary"
@@ -316,6 +326,7 @@ export function StatementPage() {
           )}
         </div>
       ) : null}
+      <NonDeductibleModal open={marking} onClose={() => setMarking(false)} />
     </>
   )
 }

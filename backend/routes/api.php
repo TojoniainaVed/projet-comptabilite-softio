@@ -80,7 +80,10 @@ Route::prefix('v1')->group(function (): void {
 
             Route::get('dashboard', Accounting\DashboardController::class);
 
+            Route::get('accounts/non-deductible', [Accounting\NonDeductibleController::class, 'index']);
+            Route::put('accounts/non-deductible', [Accounting\NonDeductibleController::class, 'update']);
             Route::get('accounts/templates', [Accounting\AccountController::class, 'templates']);
+            Route::get('accounts/export', [Accounting\AccountController::class, 'export']);
             Route::get('accounts/import-template', [Accounting\AccountController::class, 'importTemplate']);
             Route::post('accounts/import', [Accounting\AccountController::class, 'import']);
             Route::post('accounts/load-pcg', [Accounting\AccountController::class, 'loadPcg']);

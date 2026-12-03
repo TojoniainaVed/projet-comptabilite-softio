@@ -38,9 +38,11 @@ class Account extends Model
         'category',
         'is_group',
         'is_active',
+        'non_deductible_percent',
     ];
 
     protected $casts = [
+        'non_deductible_percent' => 'decimal:2',
         'is_active' => 'boolean',
         'is_group' => 'boolean',
         'parent_id' => 'integer',

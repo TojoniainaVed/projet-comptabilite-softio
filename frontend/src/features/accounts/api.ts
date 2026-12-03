@@ -22,6 +22,7 @@ export interface ChartTemplate {
 
 export interface ImportReport {
   created: number
+  updated: number
   skipped: number
   errors: { line: number; code: string; message: string }[]
   preview: { code: string; name: string; type: string }[]
@@ -64,15 +65,25 @@ export function useLoadPcg() {
 export function useImportAccounts() {
   const refresh = useRefreshAccounts()
   return useMutation({
-    mutationFn: ({ file, dryRun }: { file: File; dryRun: boolean }) => {
+    mutationFn: ({ file, dryRun, update }: { file: File; dryRun: boolean; update: boolean }) => {
       const form = new FormData()
       form.append('file', file)
       form.append('dry_run', dryRun ? '1' : '0')
+      form.append('update', update ? '1' : '0')
       return api.upload<{ data: ImportReport }>('/accounts/import', form)
     },
     onSuccess: (result) => (result.data.dry_run ? undefined : refresh()),
   })
 }
+
+/** Exporte le plan comptable complet en Excel : à modifier dans Excel puis à réimporter. */
+export const downloadAccountsExcel = () =>
+  api.download(
+    '/accounts/export',
+    `plan-comptable-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    undefined,
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  )
 
 export const downloadImportTemplate = () =>
   api.download(

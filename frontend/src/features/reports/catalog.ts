@@ -44,8 +44,8 @@ export const reportSections: ReportSection[] = [
   {
     title: 'Taxes et fiscalité',
     items: [
-      { slug: 'vat-return', label: 'Déclaration de TVA', description: 'TVA collectée, déductible et à payer.', ready: false },
-      { slug: 'non-deductible', label: 'Charges non déductibles', description: 'Charges exclues du résultat fiscal.', ready: false },
+      { slug: 'vat-return', label: 'Déclaration de TVA', description: 'TVA collectée, déductible et à payer, avec le détail par taux.', ready: true, kind: 'period' },
+      { slug: 'non-deductible', label: 'Charges non déductibles', description: 'Charges exclues du résultat fiscal et passage au résultat fiscal.', ready: true, kind: 'period' },
     ],
   },
   {

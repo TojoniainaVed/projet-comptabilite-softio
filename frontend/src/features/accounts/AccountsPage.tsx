@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  FileSpreadsheet,
   FileText,
   Folder,
   FolderX,
@@ -25,8 +26,9 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { useListParams } from '@/hooks/useListParams'
 import { accountCategoryLabels, accountTypeLabels } from '@/lib/labels'
 import { errorMessage } from '@/lib/form-errors'
+import { useToast } from '@/components/feedback/Toast'
 
-import { accountsApi } from '@/features/accounts/api'
+import { accountsApi, downloadAccountsExcel, downloadImportTemplate } from '@/features/accounts/api'
 import { AccountFormModal } from '@/features/accounts/AccountFormModal'
 import { ImportAccountsModal, LoadTemplateModal } from '@/features/accounts/ChartModals'
 
@@ -76,40 +78,6 @@ function buildAccountTree(accounts: Account[]): AccountNode[] {
   sortNodes(roots)
 
   return roots
-}
-
-function escapeCsv(value: string): string {
-  return `"${value.replace(/"/g, '""')}"`
-}
-
-function exportAccounts(accounts: Account[]) {
-  const headers = ['Code', 'Intitulé', 'Type', 'Rôle', 'Statut']
-
-  const rows = accounts.map((account) => [
-    account.code,
-    account.name,
-    accountTypeLabels[account.type],
-    account.category ? accountCategoryLabels[account.category] : '',
-    account.is_active ? 'Actif' : 'Inactif',
-  ])
-
-  const csv = [
-    headers.map(escapeCsv).join(';'),
-    ...rows.map((row) => row.map((value) => escapeCsv(String(value))).join(';')),
-  ].join('\r\n')
-
-  const blob = new Blob(['\uFEFF' + csv], {
-    type: 'text/csv;charset=utf-8;',
-  })
-
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-
-  link.href = url
-  link.download = 'plan-comptable-softio.csv'
-  link.click()
-
-  URL.revokeObjectURL(url)
 }
 
 interface AccountRowsProps {
@@ -215,6 +183,8 @@ function AccountRows({ nodes, level, collapsed, onToggle, onEdit, canEdit }: Acc
 
 export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
   const { can } = useAuth()
+  const toast = useToast()
+  const [exporting, setExporting] = useState(false)
   const list = useListParams()
 
   // Liste complète limitée à 500 comptes par le backend.
@@ -526,6 +496,49 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
         </Card>
       )}
 
+      {/* Excel : mode de gestion principal du plan comptable */}
+      <Card className="mb-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-3">
+            <FileSpreadsheet className="mt-0.5 size-6 shrink-0 text-brand-600" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-semibold text-ink">Gérer le plan comptable avec Excel</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Exportez le plan actuel, ajoutez ou corrigez des comptes dans Excel, puis réimportez le fichier : les
+                nouveaux comptes sont créés et les comptes existants mis à jour (intitulé, statut actif).
+              </p>
+              <button
+                type="button"
+                className="mt-1 text-sm font-medium text-brand-700 hover:underline"
+                onClick={() => void downloadImportTemplate().catch((e) => toast.error(errorMessage(e)))}
+              >
+                Télécharger un modèle vide
+              </button>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button
+              icon={<Download className="size-4" aria-hidden="true" />}
+              loading={exporting}
+              disabled={allQuery.isLoading || totalCount === 0}
+              onClick={() => {
+                setExporting(true)
+                downloadAccountsExcel()
+                  .catch((e) => toast.error(errorMessage(e)))
+                  .finally(() => setExporting(false))
+              }}
+            >
+              Exporter vers Excel
+            </Button>
+            {canCreate && (
+              <Button icon={<Upload className="size-4" aria-hidden="true" />} onClick={() => setImporting(true)}>
+                Importer depuis Excel
+              </Button>
+            )}
+          </div>
+        </div>
+      </Card>
+
       {/* Liste des comptes */}
       <Card padded={false}>
         <div className="space-y-4 border-b border-line p-4">
@@ -537,16 +550,6 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="secondary"
-                icon={<Download className="size-4" />}
-                disabled={allQuery.isLoading || totalCount === 0}
-                onClick={() => exportAccounts(allAccounts)}
-              >
-                Exporter
-              </Button>
-
               <Button
                 size="sm"
                 variant="secondary"
@@ -572,20 +575,11 @@ export function AccountsPage({ embedded = false }: { embedded?: boolean }) {
                 <Button
                   size="sm"
                   variant="secondary"
-                  icon={<Upload className="size-4" />}
-                  onClick={() => setImporting(true)}
-                >
-                  Importer Excel
-                </Button>
-              )}
-
-              {canCreate && (
-                <Button
-                  size="sm"
                   icon={<Plus className="size-4" />}
                   onClick={() => setEditing('new')}
+                  title="Saisie occasionnelle d'un seul compte ; pour tout autre cas, utilisez Excel."
                 >
-                  Nouveau compte
+                  Saisie manuelle
                 </Button>
               )}
             </div>

@@ -97,6 +97,7 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
   const [file, setFile] = useState<File | null>(null)
   const [report, setReport] = useState<ImportReport | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [update, setUpdate] = useState(true)
 
   const reset = () => {
     setFile(null)
@@ -113,10 +114,11 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
     if (!file) return
     setError(null)
     try {
-      const result = await importer.mutateAsync({ file, dryRun })
+      const result = await importer.mutateAsync({ file, dryRun, update })
       setReport(result.data)
       if (!dryRun) {
-        toast.success(`${result.data.created} compte(s) importé(s).`)
+        const { created, updated } = result.data
+        toast.success(`${created} compte(s) créé(s), ${updated} mis à jour.`)
         close()
       }
     } catch (e) {
@@ -126,14 +128,14 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
   }
 
   const checked = report?.dry_run === true
-  const canImport = checked && (report?.created ?? 0) > 0
+  const canImport = checked && ((report?.created ?? 0) > 0 || (report?.updated ?? 0) > 0)
 
   return (
     <Modal
       open={open}
       onClose={close}
-      title="Importer des comptes depuis Excel"
-      description="Fichier .xlsx ou .csv ; seules les colonnes Code et Intitulé sont obligatoires."
+      title="Importer le plan comptable depuis Excel"
+      description="Fichier .xlsx ou .csv, par exemple le plan exporté puis modifié dans Excel. Seules les colonnes Code et Intitulé sont obligatoires."
       size="lg"
       footer={
         <>
@@ -153,7 +155,7 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
             loading={importer.isPending && importer.variables?.dryRun === false}
             onClick={() => void run(false)}
           >
-            Importer {canImport ? `${report?.created} compte(s)` : ''}
+            Importer {canImport ? `${(report?.created ?? 0) + (report?.updated ?? 0)} compte(s)` : ''}
           </Button>
         </>
       }
@@ -162,8 +164,8 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
         <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-ink-muted">
             Colonnes : <strong>Code</strong>, <strong>Intitulé</strong>, Type (Actif, Passif, Capitaux, Produit, Charge),
-            Rôle (Clients, Fournisseurs, Banque, Caisse, TVA…), Compte parent, Regroupement. Le type est déduit de la
-            classe du compte s'il est absent.
+            Rôle (Clients, Fournisseurs, Banque, Caisse, TVA…), Compte parent, Regroupement, Actif (oui/non). Le type est
+            déduit de la classe du compte s'il est absent.
           </p>
           <Button
             size="sm"
@@ -196,18 +198,40 @@ export function ImportAccountsModal({ open, onClose }: { open: boolean; onClose:
           </div>
         </div>
 
+        <label className="flex items-start gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={update}
+            onChange={(event) => {
+              setUpdate(event.target.checked)
+              setReport(null)
+            }}
+          />
+          <span>
+            Mettre à jour les comptes déjà existants (intitulé et statut actif).
+            <span className="block text-xs text-ink-muted">
+              Le type, le rôle et le parent d'un compte existant ne sont jamais modifiés par l'import.
+            </span>
+          </span>
+        </label>
+
         {error && <InlineAlert>{error}</InlineAlert>}
 
         {report && (
           <div className="space-y-3">
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4">
               <div className="rounded-xl border border-line p-3">
                 <p className="text-2xl font-semibold text-ink tabular">{report.created}</p>
                 <p className="text-xs text-ink-muted">à créer</p>
               </div>
               <div className="rounded-xl border border-line p-3">
+                <p className="text-2xl font-semibold text-ink tabular">{report.updated}</p>
+                <p className="text-xs text-ink-muted">à mettre à jour</p>
+              </div>
+              <div className="rounded-xl border border-line p-3">
                 <p className="text-2xl font-semibold text-ink tabular">{report.skipped}</p>
-                <p className="text-xs text-ink-muted">déjà existants (ignorés)</p>
+                <p className="text-xs text-ink-muted">inchangés (ignorés)</p>
               </div>
               <div className="rounded-xl border border-line p-3">
                 <p className="text-2xl font-semibold text-ink tabular">{report.errors.length}</p>

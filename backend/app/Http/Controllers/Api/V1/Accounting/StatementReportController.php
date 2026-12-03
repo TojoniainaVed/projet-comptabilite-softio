@@ -7,6 +7,7 @@ use App\Services\Accounting\Reports\AnnualAccountsReports;
 use App\Services\Accounting\Reports\AssetLoanReports;
 use App\Services\Accounting\Reports\LedgerReports;
 use App\Services\Accounting\Reports\PartnerReports;
+use App\Services\Accounting\Reports\TaxReports;
 use App\Services\Audit\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class StatementReportController extends Controller
         private readonly LedgerReports $ledgers,
         private readonly AssetLoanReports $assetLoan,
         private readonly PartnerReports $partners,
+        private readonly TaxReports $taxes,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -57,6 +59,8 @@ class StatementReportController extends Controller
             'customer-statement' => $this->partners->ledger($company, 'customer', isset($data['partner_id']) ? (int) $data['partner_id'] : abort(422, 'Choisissez un client.'), $data['from'] ?? null, $data['to'] ?? null, true),
             'receivables-aging' => $this->partners->aging($company, 'customer', $data['as_of'] ?? null),
             'payables-aging' => $this->partners->aging($company, 'supplier', $data['as_of'] ?? null),
+            'vat-return' => $this->taxes->vatReturn($company, $from, $to),
+            'non-deductible' => $this->taxes->nonDeductible($company, $from, $to),
             default => abort(404, 'État introuvable.'),
         };
 
