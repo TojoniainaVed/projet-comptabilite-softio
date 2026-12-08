@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { PageHeader } from '@/components/ui/PageHeader'
+import { ShineTitle } from '@/components/ui/ShineTitle'
 import { Card, StatCard } from '@/components/ui/Card'
 import { LoadingSpinner } from '@/components/ui/Spinner'
 import { ErrorState } from '@/components/feedback/States'
@@ -571,7 +571,11 @@ export function DashboardPage() {
 
   return (
     <div className="w-full space-y-5">
-      <PageHeader title="Tableau de bord" description={user?.company?.name} />
+      <ShineTitle
+        title="Tableau de bord"
+        subtitle={user?.company?.name}
+        icon={<BarChart3 className="size-7" aria-hidden="true" />}
+      />
 
       {/* Situation financière */}
 

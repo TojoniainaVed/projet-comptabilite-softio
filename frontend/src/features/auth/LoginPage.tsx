@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { Eye, EyeOff, LogIn, Lock, Mail } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 import { Button } from '@/components/ui/Button'
+import { Logo } from '@/components/Logo'
 import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
 import { InlineAlert } from '@/components/feedback/States'
@@ -35,6 +37,7 @@ export function LoginPage() {
   const [searchParams] = useSearchParams()
   const platform = usePlatform()
   const [formError, setFormError] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const [needsVerification, setNeedsVerification] = useState(false)
   const [resendMessage, setResendMessage] = useState<string | null>(null)
   const {
@@ -84,9 +87,13 @@ export function LoginPage() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Connexion</h1>
+      <div className="mb-2 flex flex-col items-center text-center">
+        <span className="mb-4 flex size-20 items-center justify-center rounded-full bg-brand-50 ring-8 ring-brand-50/60">
+          <Logo variant="icon" className="h-10" />
+        </span>
+        <h1 className="text-2xl font-bold text-brand-700">Connexion</h1>
         <p className="mt-1 text-sm text-ink-muted">Accédez à votre espace de travail.</p>
+        <span aria-hidden="true" className="mt-3 h-0.5 w-10 rounded-full bg-brand-500" />
       </div>
       {verifiedNotice && (
         <InlineAlert tone={verifiedNotice.tone}>{verifiedNotice.text}</InlineAlert>
@@ -107,32 +114,67 @@ export function LoginPage() {
       )}
       <FormField label="Adresse e-mail" error={errors.email?.message} required>
         {(control) => (
-          <Input
-            type="email"
-            autoComplete="username"
-            autoFocus
-            {...control}
-            {...register('email')}
-          />
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-brand-600"
+              aria-hidden="true"
+            />
+            <Input
+              type="email"
+              autoComplete="username"
+              autoFocus
+              placeholder="nom@entreprise.com"
+              {...control}
+              {...register('email')}
+              className="pl-10"
+            />
+          </div>
         )}
       </FormField>
       <FormField label="Mot de passe" error={errors.password?.message} required>
         {(control) => (
-          <Input
-            type="password"
-            autoComplete="current-password"
-            {...control}
-            {...register('password')}
-          />
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-brand-600"
+              aria-hidden="true"
+            />
+            <Input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              {...control}
+              {...register('password')}
+              className="pr-11 pl-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              aria-pressed={showPassword}
+              className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-control text-ink-muted hover:bg-brand-50 hover:text-brand-700"
+            >
+              {showPassword ? (
+                <EyeOff className="size-4" aria-hidden="true" />
+              ) : (
+                <Eye className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         )}
       </FormField>
-      <Button type="submit" loading={isSubmitting} className="w-full">
+      <Button
+        type="submit"
+        loading={isSubmitting}
+        icon={<LogIn className="size-4" aria-hidden="true" />}
+        className="h-11 w-full"
+      >
         Se connecter
       </Button>
-      <div className="text-center text-sm">
-        <Link to="/forgot-password" className="text-brand-600 hover:underline">
+      <div className="flex items-center gap-3 text-sm">
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
+        <Link to="/forgot-password" className="font-medium text-brand-700 hover:underline">
           Mot de passe oublié ?
         </Link>
+        <span aria-hidden="true" className="h-px flex-1 bg-line" />
       </div>
       {platform?.registration_enabled && (
         <div className="border-t border-line pt-4">

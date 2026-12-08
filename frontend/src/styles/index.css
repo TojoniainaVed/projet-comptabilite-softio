@@ -156,3 +156,18 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Couleurs par défaut : utilisées tant qu'aucun thème utilisateur n'est appliqué
+   (page de connexion). Spécificité nulle : tout thème choisi les remplace. */
+@layer base {
+  :where(:root) {
+    --accent: #087d79;
+    --brand-50: #e6f5f3;
+    --brand-100: #cdebe7;
+    --brand-200: #9fd8d1;
+    --brand-500: #078d84;
+    --brand-600: #087d79;
+    --brand-700: #066f6a;
+    --brand-800: #075d5a;
+  }
+}

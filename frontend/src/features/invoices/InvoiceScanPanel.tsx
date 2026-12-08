@@ -1,8 +1,9 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { FileUp, ScanSearch, X } from 'lucide-react'
+import { X, Zap } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { InlineAlert } from '@/components/feedback/States'
+import { LogoSpinner } from '@/components/ui/LogoLoader'
+import { useToast } from '@/components/feedback/Toast'
 import { errorMessage } from '@/lib/form-errors'
 import { cn } from '@/lib/utils'
 import {
@@ -29,18 +30,15 @@ export function InvoiceScanPanel({
   onFile: (file: File | null) => void
 }) {
   const scan = useScanInvoice()
+  const toast = useToast()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [fileName, setFileName] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [localWarnings, setLocalWarnings] = useState<string[]>([])
   const [result, setResult] = useState<ScanResult | null>(null)
   const [busy, setBusy] = useState(false)
 
   const reset = () => {
     setFileName(null)
-    setError(null)
-    setLocalWarnings([])
     setResult(null)
     onFile(null)
     if (inputRef.current) inputRef.current.value = ''
@@ -51,7 +49,7 @@ export function InvoiceScanPanel({
     reset()
     const problem = checkScanFile(file)
     if (problem) {
-      setError(problem)
+      toast.error(problem)
       return
     }
     setFileName(file.name)
@@ -61,14 +59,24 @@ export function InvoiceScanPanel({
       const warnings: string[] = []
       if (check?.blurry) warnings.push("L'image semble floue : la lecture risque d'être incomplète ou fausse.")
       if (check?.lowResolution) warnings.push("L'image est de faible résolution : prenez une photo plus grande ou scannez le document.")
-      setLocalWarnings(warnings)
+      warnings.forEach((message) => toast.warning(message))
 
       const response = await scan.mutateAsync({ file, type: kind })
-      setResult(response.data)
-      onResult(response.data)
+      const data = response.data
+      setResult(data)
+      onResult(data)
       onFile(file)
+      if (data.quality.message) {
+        if (data.quality.level === 'unreadable') toast.error(data.quality.message)
+        else toast.warning(data.quality.message)
+      }
+      data.warnings.forEach((message) => toast.warning(message))
+      if (data.usable && data.invoice.partner_name && !data.partner_found) {
+        toast.info(`${kind === 'supplier' ? 'Fournisseur' : 'Client'} « ${data.invoice.partner_name} » introuvable parmi vos partenaires : créez-le dans le menu Tiers, puis sélectionnez-le dans le formulaire.`)
+      }
+      if (data.usable) toast.success('Facture lue : le formulaire est pré-rempli, relisez chaque champ avant d\'enregistrer.')
     } catch (e) {
-      setError(errorMessage(e))
+      toast.error(errorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -80,21 +88,17 @@ export function InvoiceScanPanel({
     if (!busy) void handleFile(event.dataTransfer.files?.[0])
   }
 
-  const partnerWord = kind === 'supplier' ? 'Fournisseur' : 'Client'
-  const level = result?.quality.level
-
   return (
     <Card>
       <div className="mb-3 flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-          <ScanSearch className="size-5" aria-hidden="true" />
+          <Zap className="size-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">1. Insérez la facture à enregistrer</h2>
           <p className="mt-0.5 text-sm text-ink-muted">
-            Déposez la facture reçue (PDF, photo ou scan). L'IA lit d'abord les intitulés du tableau, puis son contenu
-            colonne par colonne, et pré-remplit le formulaire. Le document est envoyé au service d'IA configuré pour
-            être lu, puis il est conservé avec la facture comme justificatif.
+            Déposez la facture reçue (PDF, photo ou scan) : le formulaire se remplit automatiquement à partir de son
+            contenu. Le document est ensuite conservé avec la facture comme justificatif.
           </p>
         </div>
       </div>
@@ -111,7 +115,7 @@ export function InvoiceScanPanel({
           dragging ? 'border-brand-500 bg-brand-50' : 'border-line bg-surface',
         )}
       >
-        <FileUp className="size-6 text-ink-muted" aria-hidden="true" />
+        <LogoSpinner active={busy} />
         {busy ? (
           <p role="status" className="text-sm font-medium text-ink">
             Lecture de la facture en cours… (quelques secondes)
@@ -144,39 +148,11 @@ export function InvoiceScanPanel({
         </div>
       )}
 
-      <div className="mt-3 space-y-2">
-        {error && <InlineAlert>{error}</InlineAlert>}
-        {localWarnings.map((message) => (
-          <InlineAlert key={message} tone="warning">
-            {message}
-          </InlineAlert>
-        ))}
-        {result?.quality.message && (
-          <InlineAlert tone={level === 'unreadable' ? 'danger' : 'warning'}>{result.quality.message}</InlineAlert>
-        )}
-        {result?.usable && result.table_headers.length > 0 && (
-          <p className="text-xs text-ink-muted">
-            Colonnes du tableau détectées : <span className="font-medium text-ink">{result.table_headers.join(' | ')}</span>
-          </p>
-        )}
-        {result?.warnings.map((message) => (
-          <InlineAlert key={message} tone="warning">
-            {message}
-          </InlineAlert>
-        ))}
-        {result?.usable && result.invoice.partner_name && !result.partner_found && (
-          <InlineAlert tone="info">
-            {partnerWord} « {result.invoice.partner_name} » introuvable parmi vos partenaires : créez-le dans le menu
-            Tiers, puis sélectionnez-le dans le formulaire.
-          </InlineAlert>
-        )}
-        {result?.usable && (
-          <InlineAlert tone="info">
-            Formulaire pré-rempli{result.invoice.lines.length > 0 ? ` (${result.invoice.lines.length} ligne(s))` : ''} :
-            relisez chaque champ, choisissez le compte de chaque ligne si besoin, puis enregistrez.
-          </InlineAlert>
-        )}
-      </div>
+      {result?.usable && result.table_headers.length > 0 && (
+        <p className="mt-3 text-xs text-ink-muted">
+          Colonnes du tableau détectées : <span className="font-medium text-ink">{result.table_headers.join(' | ')}</span>
+        </p>
+      )}
     </Card>
   )
 }

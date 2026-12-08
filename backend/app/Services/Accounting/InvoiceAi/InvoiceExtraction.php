@@ -12,6 +12,20 @@ final class InvoiceExtraction
 {
     public const LEVELS = ['good', 'medium', 'poor', 'unreadable'];
 
+    /** Options de connexion HTTP communes aux fournisseurs d'IA. @return array<string, mixed> */
+    public static function httpOptions(): array
+    {
+        $options = ['connect_timeout' => max(1, (int) config('invoice_ai.connect_timeout', 20))];
+        if ($ca = config('invoice_ai.ca_bundle')) {
+            $options['verify'] = (string) $ca;
+        }
+        if (config('invoice_ai.force_ipv4')) {
+            $options['force_ip_resolve'] = 'v4';
+        }
+
+        return $options;
+    }
+
     /** Schéma JSON de la réponse attendue (utilisé comme « outil » par Claude). */
     public static function schema(): array
     {

@@ -56,16 +56,31 @@ const nav: NavItem[] = [
   },
 
   // Factures clients et fournisseurs regroupées dans Facturation
-   {
-  label: 'Facturation',
-  icon: FileText,
-  children: [
-    { to: '/sales/invoices', label: 'Factures clients', icon: FileUser, permission: 'invoices.view' },
-    { to: '/purchases/invoices', label: 'Factures fournisseurs', icon: FileText, permission: 'invoices.view' },
-    { to: '/products', label: 'Produits et services', icon: Package, permission: 'invoices.view' },
-    { to: '/credit-notes', label: 'Avoir', icon: Receipt, permission: 'credit_notes.view' },
-  ],
-},
+  {
+    label: 'Facturation',
+    icon: FileText,
+    children: [
+      {
+        to: '/sales/invoices',
+        label: 'Factures clients',
+        icon: FileUser,
+        permission: 'invoices.view',
+      },
+      {
+        to: '/purchases/invoices',
+        label: 'Factures fournisseurs',
+        icon: FileText,
+        permission: 'invoices.view',
+      },
+      {
+        to: '/products',
+        label: 'Produits et services',
+        icon: Package,
+        permission: 'invoices.view',
+      },
+      { to: '/credit-notes', label: 'Avoir', icon: Receipt, permission: 'credit_notes.view' },
+    ],
+  },
 
   {
     to: '/fixed-assets',
@@ -93,12 +108,7 @@ const nav: NavItem[] = [
         icon: Landmark,
         permission: 'entries.view',
       },
-      {
-        to: '/bank-accounts',
-        label: 'Comptes bancaires',
-        icon: Landmark,
-        permission: 'payments.view',
-      },
+
       {
         to: '/treasury',
         label: 'Trésorerie',

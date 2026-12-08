@@ -53,7 +53,7 @@ class PaymentService
 
     private function replay(Payment $existing, Invoice $invoice): Payment
     {
-        if ($existing->invoice_id !== $invoice->id) {
+        if ((int) $existing->invoice_id !== (int) $invoice->id) {
             throw new BusinessRuleException('Cette clé d\'idempotence a déjà servi pour une autre facture.', 'idempotency_conflict');
         }
 
@@ -147,8 +147,7 @@ class PaymentService
     }
 
     /**
-     * Caisse (espèces) ou banque enregistrée dont le numéro saisi doit correspondre.
-     * Seuls les 4 derniers chiffres d'une carte sont retenus : le numéro complet n'est jamais conservé.
+     * Caisse (espèces) ou banque enregistrée de l'entreprise (choisie dans la liste).
      *
      * @param  array<string, mixed>  $data
      * @return array{0: Account, 1: ?BankAccount, 2: ?string, 3: ?string}
@@ -170,52 +169,12 @@ class PaymentService
         if ($bank === null || ! $bank->is_active) {
             throw new BusinessRuleException('Compte bancaire introuvable ou inactif.', 'bank_account_not_found');
         }
-        $typed = BankAccount::normalize((string) ($data['bank_account_number'] ?? ''));
-        $payerLast4 = null;
-        if ($isCustomer) {
-            // Encaissement : $bank est le compte de l'entreprise qui reçoit. Le compte du client n'a pas besoin
-            // d'être enregistré : s'il est donné, seuls ses 4 derniers caractères sont conservés.
-            $payerLast4 = $typed !== '' ? substr($typed, -4) : null;
-        } elseif ($typed !== $bank->account_number) {
-            // Règlement fournisseur : le compte débité doit bien être l'un des comptes de l'entreprise.
-            throw new BusinessRuleException('Le numéro de compte bancaire saisi n\'existe pas pour la banque '.$bank->bank_name.'. Paiement refusé.', 'bank_account_number_mismatch');
-        }
-
         $ledger = Account::query()->whereKey($bank->account_id)->where('is_active', true)->where('is_group', false)->first();
         if ($ledger === null) {
             throw new BusinessRuleException('Le compte comptable de cette banque est inactif.', 'invalid_treasury_account');
         }
 
-        $last4 = null;
-        if ($data['method'] === 'card') {
-            $digits = preg_replace('/\D/', '', (string) ($data['card_number'] ?? '')) ?? '';
-            if (! $this->luhn($digits)) {
-                throw new BusinessRuleException('Numéro de carte invalide.', 'invalid_card_number');
-            }
-            $last4 = substr($digits, -4);
-        }
-
-        return [$ledger, $bank, $last4, $payerLast4];
-    }
-
-    private function luhn(string $digits): bool
-    {
-        $len = strlen($digits);
-        if ($len < 13 || $len > 19) {
-            return false;
-        }
-        $sum = 0;
-        for ($i = 0; $i < $len; $i++) {
-            $d = (int) $digits[$len - 1 - $i];
-            if ($i % 2 === 1) {
-                $d *= 2;
-                if ($d > 9) {
-                    $d -= 9;
-                }
-            }
-            $sum += $d;
-        }
-
-        return $sum % 10 === 0;
+        // Ni numéro de carte ni numéro de compte du tiers ne sont demandés ni conservés.
+        return [$ledger, $bank, null, null];
     }
 }

@@ -92,7 +92,7 @@ class LoanController extends Controller
     /** @return array<string, mixed> */
     private function present(Loan $l): array
     {
-        $done = $l->postings->pluck('installment_no')->all();
+        $done = $l->postings->pluck('installment_no')->map(fn ($n) => (int) $n)->all();
         $plan = collect($this->service->loanPlan($l))->map(fn (array $r) => [
             'no' => $r['no'],
             'date' => $r['date'],

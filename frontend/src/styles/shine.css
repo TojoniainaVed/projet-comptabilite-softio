@@ -1,0 +1,68 @@
+/* Titre « brillant » : dégradé vert qui balaie le texte, avec une petite étoile scintillante. */
+@keyframes title-shine {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+@keyframes title-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(20deg);
+  }
+}
+
+.title-shine {
+  color: var(--color-brand-700, #066f6a);
+  background-image: linear-gradient(
+    100deg,
+    var(--color-brand-800, #075d5a) 0%,
+    var(--color-brand-600, #087d79) 30%,
+    #7ff0d6 48%,
+    #ffffff 50%,
+    #7ff0d6 52%,
+    var(--color-brand-600, #087d79) 70%,
+    var(--color-brand-800, #075d5a) 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: title-shine 5s linear infinite;
+}
+
+.title-star {
+  animation: title-twinkle 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Logo qui tourne sur lui-même (chargement) */
+@keyframes logo-flip {
+  from {
+    transform: rotateY(0deg);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.logo-flip {
+  animation: logo-flip 1.6s linear infinite;
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-shine,
+  .title-star,
+  .logo-flip {
+    animation: none;
+  }
+}

@@ -16,6 +16,12 @@ return [
     // Chemin du fichier cacert.pem (Windows/WAMP sans certificats installés). Vide = réglage normal de PHP.
     'ca_bundle' => env('INVOICE_AI_CA_BUNDLE'),
 
+    // true : n'utilise que IPv4 (corrige les « Connection timed out » sur certains réseaux Windows sans IPv6 fonctionnel).
+    'force_ipv4' => (bool) env('INVOICE_AI_FORCE_IPV4', false),
+
+    // Délai maximal pour établir la connexion, en secondes.
+    'connect_timeout' => (int) env('INVOICE_AI_CONNECT_TIMEOUT', 20),
+
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
         'model' => env('ANTHROPIC_INVOICE_MODEL', 'claude-sonnet-5-5'),

@@ -24,7 +24,6 @@ class PaymentRequest extends FormRequest
             'bank_account_id' => ['required_unless:method,cash', 'nullable', 'integer', Rule::exists('bank_accounts', 'id')->where('company_id', $this->user()->company_id)],
             // Facture fournisseur : numéro de VOTRE compte, vérifié. Facture client : numéro du compte du client, facultatif.
             'bank_account_number' => ['nullable', 'string', 'max:40'],
-            'card_number' => ['required_if:method,card', 'nullable', 'string', 'max:25'],
             'reference' => ['nullable', 'string', 'max:100'],
         ];
     }

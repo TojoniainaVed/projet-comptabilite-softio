@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Eye, Plus, Trash2, Wallet } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/Card'
@@ -16,6 +16,7 @@ import { useListParams } from '@/hooks/useListParams'
 import { InvoiceStatusBadge } from '@/components/ui/StatusBadges'
 import { errorMessage } from '@/lib/form-errors'
 import { formatDate, formatMoney } from '@/lib/utils'
+import { PayInvoiceModal } from '@/features/invoices/PayInvoiceModal'
 import { invoiceBasePath, invoicesApi, useInvoiceActions } from '@/features/invoices/api'
 import type { Invoice, InvoiceType } from '@/types/api'
 
@@ -29,6 +30,7 @@ export function InvoicesPage({ kind }: { kind: InvoiceType }) {
   const toast = useToast()
   const actions = useInvoiceActions()
   const [deleting, setDeleting] = useState<Invoice | null>(null)
+  const [paying, setPaying] = useState<Invoice | null>(null)
 
   const confirmDelete = async () => {
     if (!deleting) return
@@ -68,30 +70,55 @@ export function InvoicesPage({ kind }: { kind: InvoiceType }) {
       cell: (i) => (i.status === 'posted' ? formatMoney(i.amount_due, i.currency) : '—'),
     },
     { key: 'status', header: 'Statut', cell: (i) => <InvoiceStatusBadge status={i.status} /> },
-    ...(can('invoices.update')
-      ? [
-          {
-            key: 'actions',
-            header: 'Actions',
-            align: 'right' as const,
-            cell: (i: Invoice) =>
-              i.status === 'draft' ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<Trash2 className="size-4" aria-hidden="true" />}
-                  aria-label={`Supprimer le brouillon de ${i.partner?.name ?? 'la facture'}`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    setDeleting(i)
-                  }}
-                >
-                  Supprimer
-                </Button>
-              ) : null,
-          },
-        ]
-      : []),
+    {
+      key: 'actions',
+      header: 'Actions',
+      align: 'right' as const,
+      cell: (i: Invoice) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Eye className="size-4" aria-hidden="true" />}
+            className="px-2"
+            title="Voir"
+            aria-label={`Voir la facture ${i.number ?? 'brouillon'}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              navigate(`${base}/${i.id}`)
+            }}
+          />
+          {i.status === 'posted' && Number(i.amount_due) > 0 && can('payments.create') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Wallet className="size-4" aria-hidden="true" />}
+              className="px-2"
+              title="Enregistrer un paiement"
+              aria-label={`Enregistrer un paiement pour la facture ${i.number ?? ''}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                setPaying(i)
+              }}
+            />
+          )}
+          {i.status === 'draft' && can('invoices.update') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 className="size-4" aria-hidden="true" />}
+              className="px-2"
+              title="Supprimer le brouillon"
+              aria-label={`Supprimer le brouillon de ${i.partner?.name ?? 'la facture'}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                setDeleting(i)
+              }}
+            />
+          )}
+        </div>
+      ),
+    },
   ]
 
   return (
@@ -151,6 +178,7 @@ export function InvoicesPage({ kind }: { kind: InvoiceType }) {
         />
         <Pagination meta={query.data?.meta} onPageChange={list.setPage} />
       </Card>
+      {paying && <PayInvoiceModal invoice={paying} open onClose={() => setPaying(null)} />}
       <ConfirmDialog
         open={deleting !== null}
         title="Supprimer le brouillon"

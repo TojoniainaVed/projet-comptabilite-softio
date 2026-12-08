@@ -256,6 +256,7 @@ export interface Invoice {
 }
   partner_id: number
   payment_term_id: number | null
+  // payment_term_id: number | null
   invoice_date: string
   due_date: string
   status: InvoiceStatus

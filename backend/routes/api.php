@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\PlatformController;
 use App\Http\Controllers\Api\V1\PreferencesController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\MessageController;
+
+
 
 /*
 |--------------------------------------------------------------------------
@@ -104,7 +107,14 @@ Route::prefix('v1')->group(function (): void {
                 Route::get("$uri/{id}", [Accounting\PartnerController::class, 'show'])->whereNumber('id')->defaults('type', $type);
                 Route::put("$uri/{id}", [Accounting\PartnerController::class, 'update'])->whereNumber('id')->defaults('type', $type);
                 Route::delete("$uri/{id}", [Accounting\PartnerController::class, 'destroy'])->whereNumber('id')->defaults('type', $type);
+                Route::prefix('messages')->group(function () {
+               Route::get('contacts', [MessageController::class, 'contacts']);
+               Route::get('with/{user}', [MessageController::class, 'conversation']);
+               Route::post('with/{user}', [MessageController::class, 'send'])->middleware('throttle:60,1');
+});
+
             }
+            
 
             Route::post('invoices/scan', Accounting\InvoiceScanController::class)->middleware('throttle:15,1');
             Route::post('invoices/{invoice}/document', [Accounting\InvoiceDocumentController::class, 'store'])->middleware('throttle:30,1');
@@ -150,3 +160,5 @@ Route::post('credit-notes/{creditNote}/post', [Accounting\CreditNoteController::
         });
     });
 });
+
+

@@ -25,6 +25,7 @@ import { applyApiErrors, errorMessage } from '@/lib/form-errors'
 import { formatDate } from '@/lib/utils'
 import { fiscalYearsApi, journalsApi } from '@/features/settings/api'
 import { AccountsPage } from '@/features/accounts/AccountsPage'
+import { BankAccountsPage } from '@/features/bank-accounts/BankAccountsPage'
 import { CompanyPanel } from '@/features/settings/CompanyPanel'
 import { DefaultAccountsPanel } from '@/features/settings/DefaultAccountsPanel'
 import { InvoiceTemplatePanel } from '@/features/settings/InvoiceTemplatePanel'
@@ -40,7 +41,7 @@ export function AccountingSettingsPage() {
     <>
       <PageHeader
         title="Paramètres comptables"
-        description="Configurez la société, les taxes, les comptes par défaut, les journaux et les exercices."
+        description="Configurez la société, les taxes, les comptes bancaires, les comptes par défaut, les journaux et les exercices."
       />
       <Card padded={false} className="mb-5">
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
@@ -63,6 +64,9 @@ export function AccountingSettingsPage() {
           { id: 'general', label: 'Général', content: <CompanyPanel /> },
           ...(can('accounts.view')
             ? [{ id: 'accounts', label: 'Plan comptable', content: <AccountsPage embedded /> }]
+            : []),
+          ...(can('payments.view')
+            ? [{ id: 'banks', label: 'Comptes bancaires', content: <BankAccountsPage embedded /> }]
             : []),
           { id: 'taxes', label: 'Taxes', content: <TaxesPanel /> },
           { id: 'defaults', label: 'Comptes par défaut', content: <DefaultAccountsPanel /> },

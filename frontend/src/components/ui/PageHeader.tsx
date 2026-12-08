@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import '@/styles/shine.css'
 
 export interface Crumb {
   label: string
@@ -40,6 +41,19 @@ interface PageHeaderProps {
   variant?: 'default' | 'admin'
 }
 
+/** Petite étoile à quatre branches qui scintille à côté du titre. */
+function TitleStar() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="title-star absolute -top-2 -right-7 size-6 text-brand-500"
+    >
+      <path fill="currentColor" d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5Z" />
+    </svg>
+  )
+}
+
 export function PageHeader({
   title,
   description,
@@ -48,17 +62,25 @@ export function PageHeader({
   className,
   variant = 'default',
 }: PageHeaderProps) {
+  const admin = variant === 'admin'
   return (
     <div
       className={cn(
         'mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between',
-        variant === 'admin' && 'softio-admin-page-header',
+        admin && 'softio-admin-page-header',
         className,
       )}
     >
       <div className="space-y-1">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-        <h1 className="text-xl font-semibold text-ink">{title}</h1>
+        {admin ? (
+          <h1 className="text-xl font-semibold text-ink">{title}</h1>
+        ) : (
+          <h1 className="relative inline-block text-3xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+            <span className="title-shine">{title}</span>
+            <TitleStar />
+          </h1>
+        )}
         {description && <p className="text-sm text-ink-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

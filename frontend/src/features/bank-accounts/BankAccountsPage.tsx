@@ -50,7 +50,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>
 
 /** Comptes bancaires de l'entreprise : leur solde vient du compte comptable de classe 5 qui leur est relié. */
-export function BankAccountsPage() {
+export function BankAccountsPage({ embedded = false }: { embedded?: boolean }) {
   const { can } = useAuth()
   const query = useBankAccounts()
   const { update } = useBankAccountActions()
@@ -58,9 +58,17 @@ export function BankAccountsPage() {
   const [creating, setCreating] = useState(false)
 
   const columns: Column<BankAccount>[] = [
-    { key: 'bank', header: 'Banque', cell: (b) => <span className="font-medium">{b.bank_name}</span> },
+    {
+      key: 'bank',
+      header: 'Banque',
+      cell: (b) => <span className="font-medium">{b.bank_name}</span>,
+    },
     { key: 'holder', header: 'Titulaire', cell: (b) => b.holder_name || '—' },
-    { key: 'number', header: 'Numéro de compte', cell: (b) => <span className="tabular">{b.account_number_masked}</span> },
+    {
+      key: 'number',
+      header: 'Numéro de compte',
+      cell: (b) => <span className="tabular">{b.account_number_masked}</span>,
+    },
     {
       key: 'ledger',
       header: 'Compte comptable',
@@ -70,7 +78,9 @@ export function BankAccountsPage() {
       key: 'balance',
       header: 'Solde',
       align: 'right',
-      cell: (b) => <span className="font-semibold tabular">{b.balance ? formatMoney(b.balance) : '—'}</span>,
+      cell: (b) => (
+        <span className="font-semibold tabular">{b.balance ? formatMoney(b.balance) : '—'}</span>
+      ),
     },
     { key: 'status', header: 'Statut', cell: (b) => <ActiveBadge active={b.is_active} /> },
     ...(can('payments.create')
@@ -103,15 +113,21 @@ export function BankAccountsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Comptes bancaires"
-        description="Un paiement par banque exige un compte enregistré ici, dont le numéro est vérifié. Les règlements fournisseurs sont refusés si le solde est insuffisant."
-      />
+      {!embedded && (
+        <PageHeader
+          title="Comptes bancaires"
+          description="Un paiement par banque exige un compte enregistré ici. Les règlements fournisseurs sont refusés si le solde est insuffisant."
+        />
+      )}
       <Card
         padded={false}
         actions={
           can('payments.create') && (
-            <Button size="sm" icon={<Plus className="size-4" aria-hidden="true" />} onClick={() => setCreating(true)}>
+            <Button
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              onClick={() => setCreating(true)}
+            >
               Nouveau compte bancaire
             </Button>
           )
@@ -170,7 +186,8 @@ function CreateModal({ onClose }: { onClose: () => void }) {
         holder_name: emptyToNull(values.holder_name),
         account_number: values.account_number,
         account_id: values.account_id ? Number(values.account_id) : null,
-        opening_balance: !existing && values.opening_balance ? values.opening_balance.replace(',', '.') : null,
+        opening_balance:
+          !existing && values.opening_balance ? values.opening_balance.replace(',', '.') : null,
         opening_date: !existing && values.opening_balance ? values.opening_date : null,
       })
       toast.success('Compte bancaire ajouté.')
@@ -235,8 +252,19 @@ function CreateModal({ onClose }: { onClose: () => void }) {
         </FormField>
         {!existing && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Solde d'ouverture" error={errors.opening_balance?.message} hint="Facultatif.">
-              {(c) => <Input {...c} inputMode="decimal" className="text-right tabular" {...register('opening_balance')} />}
+            <FormField
+              label="Solde d'ouverture"
+              error={errors.opening_balance?.message}
+              hint="Facultatif."
+            >
+              {(c) => (
+                <Input
+                  {...c}
+                  inputMode="decimal"
+                  className="text-right tabular"
+                  {...register('opening_balance')}
+                />
+              )}
             </FormField>
             <FormField label="Date du solde" error={errors.opening_date?.message}>
               {(c) => <DatePicker {...c} {...register('opening_date')} />}

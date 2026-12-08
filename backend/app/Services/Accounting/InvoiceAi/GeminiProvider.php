@@ -3,6 +3,7 @@
 namespace App\Services\Accounting\InvoiceAi;
 
 use App\Exceptions\BusinessRuleException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /** Lecture de facture par Gemini (Google AI Studio), réponse JSON. */
@@ -19,10 +20,12 @@ class GeminiProvider implements InvoiceAiProvider
         $http = Http::withHeaders(['x-goog-api-key' => $key])
             ->timeout((int) config('invoice_ai.timeout'))
             ->acceptJson();
-        if ($ca = config('invoice_ai.ca_bundle')) {
-            $http = $http->withOptions(['verify' => (string) $ca]);
+        $http = $http->withOptions(InvoiceExtraction::httpOptions());
+        try {
+            $response = $http->post(rtrim((string) config('invoice_ai.gemini.url'), '/').'/'.rawurlencode($model).':generateContent', self::payload($bytes, $mime, $type, $accounts));
+        } catch (ConnectionException) {
+            throw new BusinessRuleException("La connexion au service d'IA a échoué ou a dépassé le délai. Vérifiez votre connexion Internet puis réessayez ; si le problème persiste, ajoutez INVOICE_AI_FORCE_IPV4=true dans le fichier .env du backend.", 'ai_unreachable');
         }
-        $response = $http->post(rtrim((string) config('invoice_ai.gemini.url'), '/').'/'.rawurlencode($model).':generateContent', self::payload($bytes, $mime, $type, $accounts));
 
         if ($response->failed()) {
             throw new BusinessRuleException(self::errorMessage($response->status(), (string) ($response->json('error.message') ?? '')), 'ai_request_failed');

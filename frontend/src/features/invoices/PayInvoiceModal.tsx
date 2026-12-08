@@ -25,27 +25,9 @@ const schema = z.object({
   method: z.enum(['bank_transfer', 'cash', 'check', 'card']),
   treasury_account_id: z.string(),
   bank_account_id: z.string(),
-  bank_account_number: z.string().max(40),
-  card_number: z.string().max(25),
   reference: z.string().max(100),
 })
 type Values = z.infer<typeof schema>
-
-/** Contrôle de Luhn : détecte une faute de frappe dans un numéro de carte avant l'envoi. */
-function luhnValid(value: string): boolean {
-  const digits = value.replace(/\D/g, '')
-  if (digits.length < 13 || digits.length > 19) return false
-  let sum = 0
-  for (let i = 0; i < digits.length; i++) {
-    let d = Number(digits[digits.length - 1 - i])
-    if (i % 2 === 1) {
-      d *= 2
-      if (d > 9) d -= 9
-    }
-    sum += d
-  }
-  return sum % 10 === 0
-}
 
 /**
  * Enregistrement d'un règlement. Une clé d'idempotence unique est générée à l'ouverture du formulaire
@@ -89,13 +71,10 @@ function PayInvoiceForm({ invoice, onClose }: { invoice: Invoice; onClose: () =>
       method: 'bank_transfer',
       treasury_account_id: '',
       bank_account_id: '',
-      bank_account_number: '',
-      card_number: '',
       reference: '',
     },
   })
   const channel = watch('channel')
-  const method = watch('method')
   const bankId = watch('bank_account_id')
   const selectedBank = (banks.data ?? []).find((b) => String(b.id) === bankId)
   const isSupplier = invoice.type === 'supplier'
@@ -111,14 +90,6 @@ function PayInvoiceForm({ invoice, onClose }: { invoice: Invoice; onClose: () =>
         setError('bank_account_id', { message: 'Choisissez la banque.' })
         return
       }
-      if (isSupplier && !values.bank_account_number.trim()) {
-        setError('bank_account_number', { message: 'Saisissez le numéro de compte bancaire.' })
-        return
-      }
-      if (values.method === 'card' && !luhnValid(values.card_number)) {
-        setError('card_number', { message: 'Numéro de carte invalide.' })
-        return
-      }
     }
     try {
       await pay.mutateAsync({
@@ -130,8 +101,8 @@ function PayInvoiceForm({ invoice, onClose }: { invoice: Invoice; onClose: () =>
           method: values.channel === 'cash' ? 'cash' : values.method,
           treasury_account_id: values.channel === 'cash' ? Number(values.treasury_account_id) : null,
           bank_account_id: values.channel === 'bank' ? Number(values.bank_account_id) : null,
-          bank_account_number: values.channel === 'bank' ? values.bank_account_number : null,
-          card_number: values.channel === 'bank' && values.method === 'card' ? values.card_number : null,
+          bank_account_number: null,
+          card_number: null,
           reference: emptyToNull(values.reference),
         },
       })
@@ -216,6 +187,11 @@ function PayInvoiceForm({ invoice, onClose }: { invoice: Invoice; onClose: () =>
               label={isSupplier ? 'Banque qui paie (votre compte)' : 'Banque qui reçoit (votre compte)'}
               error={errors.bank_account_id?.message}
               required
+              hint={
+                isSupplier && selectedBank?.balance
+                  ? `Solde disponible : ${formatMoney(selectedBank.balance, invoice.currency)}. Le paiement est refusé si le solde est insuffisant.`
+                  : undefined
+              }
             >
               {(c) => (
                 <Select {...c} {...register('bank_account_id')}>
@@ -230,38 +206,8 @@ function PayInvoiceForm({ invoice, onClose }: { invoice: Invoice; onClose: () =>
             </FormField>
             {banks.data?.length === 0 && (
               <InlineAlert>
-                Aucun compte bancaire enregistré : ajoutez-en un dans Trésorerie, Comptes bancaires.
+               Aucun compte bancaire enregistré : ajoutez-en un dans Paramètres comptables, Comptes bancaires.
               </InlineAlert>
-            )}
-            <FormField
-              label={
-                isSupplier
-                  ? 'Numéro de votre compte bancaire'
-                  : 'Numéro de compte du client (facultatif)'
-              }
-              error={errors.bank_account_number?.message}
-              required={isSupplier}
-              hint={
-                isSupplier
-                  ? selectedBank?.balance
-                    ? `Solde disponible : ${formatMoney(selectedBank.balance, invoice.currency)}. Le paiement est refusé si le numéro est inconnu ou le solde insuffisant.`
-                    : 'Le paiement est refusé si ce numéro ne correspond pas à la banque choisie.'
-                  : 'Le client n\'a rien à enregistrer. Si vous le saisissez, seuls les 4 derniers caractères sont conservés.'
-              }
-            >
-              {(c) => <Input {...c} autoComplete="off" {...register('bank_account_number')} />}
-            </FormField>
-            {method === 'card' && (
-              <FormField
-                label="Numéro de carte"
-                error={errors.card_number?.message}
-                required
-                hint="Seuls les 4 derniers chiffres sont conservés."
-              >
-                {(c) => (
-                  <Input {...c} inputMode="numeric" autoComplete="off" maxLength={23} {...register('card_number')} />
-                )}
-              </FormField>
             )}
           </>
         )}

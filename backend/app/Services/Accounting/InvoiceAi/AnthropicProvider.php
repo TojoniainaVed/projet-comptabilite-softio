@@ -3,6 +3,7 @@
 namespace App\Services\Accounting\InvoiceAi;
 
 use App\Exceptions\BusinessRuleException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 
 /** Lecture de facture par Claude (API Messages, PDF et images, réponse forcée via un outil). */
@@ -18,10 +19,12 @@ class AnthropicProvider implements InvoiceAiProvider
         $http = Http::withHeaders(['x-api-key' => $key, 'anthropic-version' => '2023-06-01'])
             ->timeout((int) config('invoice_ai.timeout'))
             ->acceptJson();
-        if ($ca = config('invoice_ai.ca_bundle')) {
-            $http = $http->withOptions(['verify' => (string) $ca]);
+        $http = $http->withOptions(InvoiceExtraction::httpOptions());
+        try {
+            $response = $http->post(config('invoice_ai.anthropic.url'), self::payload($bytes, $mime, $type, (string) config('invoice_ai.anthropic.model'), $accounts));
+        } catch (ConnectionException) {
+            throw new BusinessRuleException("La connexion au service d'IA a échoué ou a dépassé le délai. Vérifiez votre connexion Internet puis réessayez ; si le problème persiste, ajoutez INVOICE_AI_FORCE_IPV4=true dans le fichier .env du backend.", 'ai_unreachable');
         }
-        $response = $http->post(config('invoice_ai.anthropic.url'), self::payload($bytes, $mime, $type, (string) config('invoice_ai.anthropic.model'), $accounts));
 
         if ($response->failed()) {
             throw new BusinessRuleException(self::errorMessage($response->status(), (string) ($response->json('error.message') ?? '')), 'ai_request_failed');

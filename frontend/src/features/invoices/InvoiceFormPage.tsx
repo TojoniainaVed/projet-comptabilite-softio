@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Plus, Trash2 } from 'lucide-react'
+import { Plus, Trash2, Zap } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { LogoSpinner } from '@/components/ui/LogoLoader'
 import { FormField } from '@/components/ui/FormField'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -93,6 +94,8 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
   const update = invoicesApi.useUpdate()
   const [formError, setFormError] = useState<string | null>(null)
   const [attached, setAttached] = useState<File | null>(null)
+  // Champs pré-remplis à la lecture du document (affichés dans un simple rappel de vérification).
+  const [filledFields, setFilledFields] = useState<string[]>([])
 
   const {
     register,
@@ -135,6 +138,13 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
   const applyScan = (scan: ScanResult) => {
     if (!scan.usable) return
     const inv = scan.invoice
+    const filled: string[] = []
+    if (inv.partner_id) filled.push(isCustomer ? 'Client' : 'Fournisseur')
+    if (inv.invoice_date) filled.push('Date de facture')
+    if (inv.due_date) filled.push('Échéance')
+    if (inv.reference && !isCustomer) filled.push('Référence fournisseur')
+    if (inv.lines.length > 0) filled.push(`Lignes (${inv.lines.length})`)
+    setFilledFields(filled)
     if (inv.partner_id) setValue('partner_id', String(inv.partner_id), { shouldValidate: true })
     // Une échéance lue sur la facture remplace toute condition de paiement.
     setValue('payment_term_id', '')
@@ -253,6 +263,20 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
       <form onSubmit={onSubmit} noValidate className="space-y-6">
         {formError && <InlineAlert>{formError}</InlineAlert>}
         {!invoiceId && <InvoiceScanPanel kind={kind} onResult={applyScan} onFile={setAttached} />}
+        {filledFields.length > 0 && (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-line bg-brand-50 px-4 py-3 text-sm text-ink"
+          >
+            <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-700">
+              <Zap className="size-3.5" aria-hidden="true" />
+            </span>
+            <p>
+              <span className="font-semibold">Formulaire rempli automatiquement :</span> {filledFields.join(', ')}.
+              Vérifiez chaque champ avant d'enregistrer.
+            </p>
+          </div>
+        )}
         <Card>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <FormField
@@ -487,8 +511,9 @@ export function InvoiceFormPage({ kind }: { kind: InvoiceType }) {
           </FormField>
         </Card>
 
-        <div className="flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => navigate(base)}>
+        <div className="flex items-center justify-end gap-3">
+          <LogoSpinner size="sm" active={isSubmitting} label={isSubmitting ? 'Enregistrement…' : undefined} />
+          <Button variant="secondary" onClick={() => navigate(base)} disabled={isSubmitting}>
             Annuler
           </Button>
           <Button type="submit" loading={isSubmitting}>

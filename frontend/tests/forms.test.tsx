@@ -123,6 +123,7 @@ describe('paiement et idempotence', () => {
     number: 'VEN-000001',
     supplier_reference: null,
     partner_id: 2,
+    payment_term_id: null,
     invoice_date: '2026-03-01',
     due_date: '2026-03-31',
     status: 'posted',

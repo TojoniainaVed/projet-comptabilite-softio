@@ -143,7 +143,7 @@ function PlanModal({ loan, onClose }: { loan: Loan; onClose: () => void }) {
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[520px] text-sm">
           <thead>
             <tr className="border-b border-line text-xs font-semibold tracking-wide text-ink-muted uppercase">
               <th className="px-3 py-2 text-left">N°</th>

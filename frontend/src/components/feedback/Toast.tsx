@@ -7,10 +7,10 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { CheckCircle2, Info, X, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type ToastTone = 'success' | 'error' | 'info'
+type ToastTone = 'success' | 'error' | 'info' | 'warning'
 interface ToastItem {
   id: number
   tone: ToastTone
@@ -21,15 +21,17 @@ interface ToastApi {
   success: (message: string) => void
   error: (message: string) => void
   info: (message: string) => void
+  warning: (message: string) => void
 }
 
 const ToastContext = createContext<ToastApi | null>(null)
 
-const icons = { success: CheckCircle2, error: XCircle, info: Info }
+const icons = { success: CheckCircle2, error: XCircle, info: Info, warning: AlertTriangle }
 const toneClasses: Record<ToastTone, string> = {
   success: 'text-success',
   error: 'text-danger',
   info: 'text-info',
+  warning: 'text-warning',
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -44,7 +46,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (tone: ToastTone, message: string) => {
       const id = ++counter.current
       setToasts((current) => [...current, { id, tone, message }])
-      setTimeout(() => dismiss(id), 5000)
+      // Les erreurs et avertissements restent plus longtemps à l'écran pour laisser le temps de les lire.
+      setTimeout(() => dismiss(id), tone === 'error' || tone === 'warning' ? 9000 : 5000)
     },
     [dismiss],
   )
@@ -54,6 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       success: (message) => push('success', message),
       error: (message) => push('error', message),
       info: (message) => push('info', message),
+      warning: (message) => push('warning', message),
     }),
     [push],
   )
@@ -63,14 +67,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6"
+        className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4 sm:items-end sm:px-6"
       >
         {toasts.map((toast) => {
           const Icon = icons[toast.tone]
           return (
             <div
               key={toast.id}
-              role={toast.tone === 'error' ? 'alert' : 'status'}
+              role={toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'}
               className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border border-line bg-surface p-3 shadow-overlay"
             >
               <Icon

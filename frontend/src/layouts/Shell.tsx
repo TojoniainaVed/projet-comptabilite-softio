@@ -1,9 +1,11 @@
 import { useState, type ComponentType, type ReactNode } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronLeft, ChevronRight, LogOut, Menu, Palette, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { PreferencesPanel } from '@/features/preferences/PreferencesPanel'
+import { TopBar } from '@/components/TopBar'
+import { Ribbon } from '@/components/ui/Ribbon'
 import {
   useForceLightTheme,
   useHydratePreferences,
@@ -44,6 +46,7 @@ interface ShellProps {
 
 export function Shell({ brand, brandCompact, nav, tone, footerLink, className }: ShellProps) {
   const { user, logout, can } = useAuth()
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const location = useLocation()
@@ -264,7 +267,7 @@ export function Shell({ brand, brandCompact, nav, tone, footerLink, className }:
   )
 
   return (
-    <div className={cn('min-h-screen bg-canvas', dark && 'softio-admin-shell', className)}>
+    <div className={cn('relative isolate min-h-screen bg-canvas', dark && 'softio-admin-shell', className)}>
       <a
         href="#contenu"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2"
@@ -345,19 +348,24 @@ export function Shell({ brand, brandCompact, nav, tone, footerLink, className }:
           collapsed ? 'lg:pl-16' : 'lg:pl-64',
         )}
       >
+        {/* Barre fixe en haut à droite (bureau) : communication, notifications, aide, profil, personnaliser.
+            Elle remplace l'ancien bouton « Personnaliser » seul. */}
         {!dark && (
-          <div className="hidden justify-end px-5 pt-3 lg:flex">
-            <button
-              type="button"
-              onClick={() => setPanelOpen(true)}
-              className="inline-flex items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink hover:bg-canvas"
-            >
-              <Palette className="size-4" aria-hidden="true" />
-              Personnaliser
-            </button>
-          </div>
+          <TopBar
+            user={{ name: user?.name ?? 'Utilisateur', role: user?.role.name ?? '' }}
+            onCustomize={() => setPanelOpen(true)}
+            onNavigate={(path) => navigate(path)}
+            onLogout={() => void logout()}
+          />
         )}
-        <div className="w-full min-w-0 px-3 py-4 sm:px-4 lg:px-5">
+        <div className="relative w-full min-w-0 px-3 py-4 sm:px-4 lg:px-5">
+          {/* Ruban vert Softio en haut du panneau principal, derrière les titres (sans capter de clic). */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 overflow-hidden print:hidden"
+          >
+            <Ribbon className="block h-32 w-full -scale-y-100 sm:h-36" />
+          </div>
           <Outlet />
         </div>
       </main>

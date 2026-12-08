@@ -98,7 +98,7 @@ class AssetLoanService
             if ($no < 0 || $no > count($plan)) {
                 throw new BusinessRuleException('Échéance inconnue.', 'unknown_installment');
             }
-            $done = LoanPosting::query()->where('loan_id', $locked->id)->pluck('installment_no')->all();
+           $done = LoanPosting::query()->where('loan_id', $locked->id)->pluck('installment_no')->map(fn ($n) => (int) $n)->all();
             if (in_array($no, $done, true)) {
                 throw new BusinessRuleException($no === 0 ? 'Le déblocage est déjà comptabilisé.' : "L'échéance $no est déjà comptabilisée.", 'already_posted');
             }
